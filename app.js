@@ -1080,13 +1080,14 @@ function bindEvents() {
       if (mode === 'fish-mine' && !refId) ocrLog('⚠️ Nu am găsit ID-ul vocii în link — Fish vorbește cu vocea implicită. Lipește linkul complet din Fish Studio pentru vocea ta.');
       try {
         const ctl = new AbortController();
-        const to = setTimeout(() => ctl.abort(), 25000);
+        window.__ocrFishCtl = ctl;
+        const to = setTimeout(() => { try { ctl.abort(new Error('timeout Fish 60s — Fish nu a răspuns la timp')); } catch (e) { ctl.abort(); } }, 60000);
         const payload = { text: String(text).slice(0, 800), format: 'mp3' };
         if (refId) payload.reference_id = refId;
         const resp = await fetch('https://api.fish.audio/v1/tts', { method: 'POST', signal: ctl.signal, headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'model': 's3-pro-free' }, body: JSON.stringify(payload) });
-        clearTimeout(to);
         if (!resp.ok) throw new Error('Fish HTTP ' + resp.status);
         const blob = await resp.blob();
+        clearTimeout(to);
         const au = new Audio(URL.createObjectURL(blob));
         window.__ocrFishAu = au;
         const btn = document.getElementById('btn-bot-voice-toggle');
@@ -1099,7 +1100,10 @@ function bindEvents() {
       } catch (e) {
         try { document.getElementById('btn-bot-voice-toggle')?.classList.remove('bot-speaking'); } catch (_) {}
         window.__botSpeakingUntil = 0;
-        fishSayErr('Fish a refuzat: ' + (e?.message || e) + ' — 401=cheie greșită/trunchiată, 403=fără Text to Speech, Failed to fetch=CORS/conexiune blocată în browser.');
+        const _em = String(e?.message || e);
+        if (_em.includes('oprit de tine')) fishSayErr('cererea Fish a fost oprită de tine (butonul ■). Nu e eroare Fish — apasă din nou Testează vocea.');
+        else if (_em.includes('aborted') || _em.includes('timeout Fish') || e?.name === 'AbortError') fishSayErr('Fish nu a răspuns la timp (cerere anulată/timeout 60s: ' + _em + '). Apasă din nou Testează vocea — de obicei a doua oară răspunde. NU e 401/403, cheia e ok până aici.');
+        else fishSayErr('Fish a refuzat: ' + _em + ' — 401=cheie greșită/trunchiată, 403=fără Text to Speech, Failed to fetch=CORS/conexiune blocată în browser.');
         ocrLog('Fish nu a vorbit acum (' + (e?.message || e) + ') — trec pe vocea Browser.');
         window.__inFishFallback = true;
         try { botSpeak(text, {}); } finally { window.__inFishFallback = false; }
@@ -1110,6 +1114,7 @@ function bindEvents() {
   }
   try { window.__fishSayErr = fishSayErr; window.__ballroomFishSpeak = ocrSpeakFish; window.__ballroomFishMode = () => ocrVoiceSelect?.value || 'browser'; } catch (e) {}
   function ocrStopSpeech() {
+    try { if (window.__ocrFishCtl) { window.__ocrFishCtl.abort(new Error('oprit de tine')); window.__ocrFishCtl = null; } } catch (e) {}
     try { if (window.__ocrFishAu) { window.__ocrFishAu.pause(); window.__ocrFishAu = null; } } catch (e) {}
     try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
     ocrSpeakChain = Promise.resolve();

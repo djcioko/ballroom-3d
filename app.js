@@ -1077,6 +1077,10 @@ function bindEvents() {
       const tracked = window.__botSpeakingUntil && Date.now() < window.__botSpeakingUntil;
       const vorbeste = tracked || (window.speechSynthesis && window.speechSynthesis.speaking && !window.speechSynthesis.paused);
       setDjEffectAnimating(!!vorbeste);
+      try {
+        const vb = document.getElementById('btn-bot-voice-toggle');
+        if (vb) vb.classList.toggle('bot-speaking', !!vorbeste);
+      } catch (_) {}
       if (typeof scene3dWrap !== 'undefined' && scene3dWrap) {
         const tiltOn = !!(scene3dOn && vorbeste);
         if (tiltOn && !scene3dWrap.classList.contains('scene3d-speaking')) scene3dWrap.classList.add('scene3d-speaking');
@@ -1389,8 +1393,9 @@ function botSpeak(text, opts) {
     const chosen = (pers.fem ? ro.find(v => /alina|elena|maria|ana|andreea/i.test(v.name)) : ro.find(v => /emil|andrei|mihai|vlad/i.test(v.name))) || ro[0] || voices.find(v => (v.lang || '').toLowerCase().startsWith('ro'));
     if (chosen) u.voice = chosen;
     window.__botSpeakingUntil = Date.now() + Math.min(20000, 900 + Math.round(text.length * 80 / (u.rate || 1)));
-    u.onend = () => { window.__botSpeakingUntil = 0; };
-    u.onerror = () => { window.__botSpeakingUntil = 0; };
+    try { document.getElementById('btn-bot-voice-toggle')?.classList.add('bot-speaking'); } catch (_) {}
+    u.onend = () => { window.__botSpeakingUntil = 0; try { document.getElementById('btn-bot-voice-toggle')?.classList.remove('bot-speaking'); } catch (_) {} };
+    u.onerror = () => { window.__botSpeakingUntil = 0; try { document.getElementById('btn-bot-voice-toggle')?.classList.remove('bot-speaking'); } catch (_) {} };
     try { window.speechSynthesis.speak(u); } catch (e) { window.__botSpeakingUntil = 0; }
   } catch (e) {}
 }

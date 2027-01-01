@@ -39,11 +39,17 @@ let djEffectMode = parseInt(localStorage.getItem('ballroomDjEffect') || '1') || 
 function setDjEffectAnimating(on) {
   const img = document.getElementById('dj-png-img');
   if (!img) return;
-  img.classList.remove('dj-effect-salt', 'dj-effect-tilt', 'dj-effect-energetic');
-  if (!on) return;
-  if (djEffectMode === 1) img.classList.add('dj-effect-salt');
-  if (djEffectMode === 2) img.classList.add('dj-effect-tilt');
-  if (djEffectMode === 3) img.classList.add('dj-effect-energetic');
+  let cls = '';
+  if (on) {
+    if (djEffectMode === 1) cls = 'dj-effect-salt';
+    else if (djEffectMode === 2) cls = 'dj-effect-tilt';
+    else if (djEffectMode === 3) cls = 'dj-effect-energetic';
+  }
+  const all = ['dj-effect-salt', 'dj-effect-tilt', 'dj-effect-energetic'];
+  const current = all.find(c => img.classList.contains(c)) || '';
+  if (current === cls) return;
+  all.forEach(c => img.classList.remove(c));
+  if (cls) img.classList.add(cls);
 }
 
 let profilePhotosFolder = [];
@@ -1068,8 +1074,14 @@ function bindEvents() {
   });
   setInterval(() => {
     try {
-      const vorbeste = window.speechSynthesis && window.speechSynthesis.speaking && !window.speechSynthesis.paused;
+      const tracked = window.__botSpeakingUntil && Date.now() < window.__botSpeakingUntil;
+      const vorbeste = tracked || (window.speechSynthesis && window.speechSynthesis.speaking && !window.speechSynthesis.paused);
       setDjEffectAnimating(!!vorbeste);
+      if (typeof scene3dWrap !== 'undefined' && scene3dWrap) {
+        const tiltOn = !!(scene3dOn && vorbeste);
+        if (tiltOn && !scene3dWrap.classList.contains('scene3d-speaking')) scene3dWrap.classList.add('scene3d-speaking');
+        if (!tiltOn && scene3dWrap.classList.contains('scene3d-speaking')) scene3dWrap.classList.remove('scene3d-speaking');
+      }
     } catch (e) {}
   }, 300);
   document.getElementById('btn-golden').addEventListener('click', (e) => {
@@ -1376,7 +1388,10 @@ function botSpeak(text, opts) {
     const ro = voices.filter(v => (v.lang || '').toLowerCase().startsWith('ro'));
     const chosen = (pers.fem ? ro.find(v => /alina|elena|maria|ana|andreea/i.test(v.name)) : ro.find(v => /emil|andrei|mihai|vlad/i.test(v.name))) || ro[0] || voices.find(v => (v.lang || '').toLowerCase().startsWith('ro'));
     if (chosen) u.voice = chosen;
-    window.speechSynthesis.speak(u);
+    window.__botSpeakingUntil = Date.now() + Math.min(20000, 900 + Math.round(text.length * 80 / (u.rate || 1)));
+    u.onend = () => { window.__botSpeakingUntil = 0; };
+    u.onerror = () => { window.__botSpeakingUntil = 0; };
+    try { window.speechSynthesis.speak(u); } catch (e) { window.__botSpeakingUntil = 0; }
   } catch (e) {}
 }
 

@@ -979,6 +979,7 @@ function bindEvents() {
   let ocrBusy = false;
   let ocrSpeakChain = Promise.resolve();
   const ocrSeenLines = new Set();
+  const FISH_DEFAULT_VOICE_ID = '372cf0c61fb74fd8960f4c73af3c4cae';
   const FISH_REFS = { 'fish-custom': '372cf0c61fb74fd8960f4c73af3c4cae', 'fish-jarvis': '14129c3e320149449d6bada6862f7338', 'fish-sarah': '933563129e564b19a115bedd57b7406a' };
   const fishVoiceLinkEl = document.getElementById('fish-voice-link');
   function parseFishVoiceId(v) {
@@ -1015,14 +1016,16 @@ function bindEvents() {
       if (fromLink) return fromLink;
       const savedId = (localStorage.getItem('ballroomFishVoiceId') || '').trim();
       if (savedId) return savedId;
-      return '';
+      return FISH_DEFAULT_VOICE_ID;
     }
     return FISH_REFS[mode] || FISH_REFS['fish-custom'];
   }
   try {
     const savedLink = localStorage.getItem('ballroomFishVoiceLink') || '';
-    if (savedLink && fishVoiceLinkEl) fishVoiceLinkEl.value = savedLink;
-    try { const fsEl = document.getElementById('fish-voice-status'); if (fsEl) fsEl.textContent = fishVoiceStatusText(savedLink); } catch (e) {}
+    const initialVoice = savedLink || FISH_DEFAULT_VOICE_ID;
+    if (fishVoiceLinkEl) fishVoiceLinkEl.value = initialVoice;
+    try { if (!savedLink) { localStorage.setItem('ballroomFishVoiceLink', initialVoice); localStorage.setItem('ballroomFishVoiceId', FISH_DEFAULT_VOICE_ID); } } catch (e) {}
+    try { const fsEl = document.getElementById('fish-voice-status'); if (fsEl) fsEl.textContent = fishVoiceStatusText(initialVoice); } catch (e) {}
     const savedVoice = JSON.parse(localStorage.getItem('ballroomOcrSettings') || 'null')?.voice;
     if (savedVoice && ocrVoiceSelect && [...ocrVoiceSelect.options].some(o => o.value === savedVoice)) ocrVoiceSelect.value = savedVoice;
     else if (ocrVoiceSelect) ocrVoiceSelect.value = 'fish-mine';

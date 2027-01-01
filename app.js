@@ -958,6 +958,283 @@ function bindEvents() {
   scene3dBtn?.addEventListener('click', () => setScene3d(!scene3dOn));
   addEventListener('resize', scene3dResize);
   try { if (localStorage.getItem('ballroomScene3d') === '1') setTimeout(() => setScene3d(true), 300); } catch (e) {}
+  // OCR ecran/zona + Fish Audio (OPTIONAL, separat de TikFinity; implicit OFF)
+  const ocrVideo = document.getElementById('ocr-video');
+  const ocrWrap = document.getElementById('ocr-video-wrap');
+  const ocrRoi = document.getElementById('ocr-roi');
+  const ocrStatusEl = document.getElementById('ocr-status');
+  const ocrResultsEl = document.getElementById('ocr-results');
+  const ocrScreenBtn = document.getElementById('btn-ocr-screen');
+  const ocrReadBtn = document.getElementById('btn-ocr-readscreen');
+  const ocrZoneBtn = document.getElementById('btn-ocr-zone');
+  const ocrZoneVoiceBtn = document.getElementById('btn-ocr-zone-voice');
+  const ocrVoiceSelect = document.getElementById('ocr-voice-select');
+  const fishKeyEl = document.getElementById('fish-key');
+  let ocrStream = null;
+  let ocrScreenReadOn = false;
+  let ocrZoneOn = false;
+  let ocrZoneVoiceOn = false;
+  let ocrScreenTimer = null;
+  let ocrZoneTimer = null;
+  let ocrBusy = false;
+  let ocrSpeakChain = Promise.resolve();
+  const ocrSeenLines = new Set();
+  const FISH_REFS = { 'fish-custom': '372cf0c61fb74fd8960f4c73af3c4cae', 'fish-jarvis': '14129c3e320149449d6bada6862f7338', 'fish-sarah': '933563129e564b19a115bedd57b7406a' };
+  function ocrLog(msg) {
+    if (ocrStatusEl) ocrStatusEl.textContent = msg;
+    if (ocrResultsEl) { ocrResultsEl.textContent = msg; }
+  }
+  function ocrSaveSettings() {
+    try { localStorage.setItem('ballroomOcrSettings', JSON.stringify({ screenInt: document.getElementById('ocr-screen-int')?.value || '30000', zoneInt: document.getElementById('ocr-zone-int')?.value || '10000', voice: ocrVoiceSelect?.value || 'browser', zoneVoice: ocrZoneVoiceOn })); } catch (e) {}
+  }
+  try {
+    const s = JSON.parse(localStorage.getItem('ballroomOcrSettings') || 'null');
+    if (s) {
+      if (s.screenInt) document.getElementById('ocr-screen-int').value = s.screenInt;
+      if (s.zoneInt) document.getElementById('ocr-zone-int').value = s.zoneInt;
+      if (s.voice && ocrVoiceSelect) ocrVoiceSelect.value = s.voice;
+    }
+    if (fishKeyEl) fishKeyEl.value = localStorage.getItem('ballroomFishKey') || localStorage.getItem('fishKey') || '';
+  } catch (e) {}
+  function ocrFishKey() {
+    const v = (fishKeyEl?.value || localStorage.getItem('ballroomFishKey') || localStorage.getItem('fishKey') || '').trim().replace(/[\s"']/g, '');
+    return v;
+  }
+  function ocrSpeakFish(text) {
+    const run = async () => {
+      const mode = ocrVoiceSelect?.value || 'browser';
+      if (!String(mode).startsWith('fish')) { botSpeak(text, {}); return; }
+      const key = ocrFishKey();
+      if (!key || key.includes('****') || key.length < 20) { ocrLog('Cheia Fish lipsește/scurtată — vorbesc cu vocea Browser. Lipește cheia completă în câmp.'); botSpeak(text, {}); return; }
+      try {
+        const ctl = new AbortController();
+        const to = setTimeout(() => ctl.abort(), 25000);
+        const resp = await fetch('https://api.fish.audio/v1/tts', { method: 'POST', signal: ctl.signal, headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'model': 's3-pro-free' }, body: JSON.stringify({ text: String(text).slice(0, 600), reference_id: FISH_REFS[mode] || FISH_REFS['fish-custom'], format: 'mp3' }) });
+        clearTimeout(to);
+        if (!resp.ok) throw new Error('Fish HTTP ' + resp.status);
+        const blob = await resp.blob();
+        const au = new Audio(URL.createObjectURL(blob));
+        window.__ocrFishAu = au;
+        const btn = document.getElementById('btn-bot-voice-toggle');
+        btn?.classList.add('bot-speaking');
+        window.__botSpeakingUntil = Date.now() + 20000;
+        au.onended = () => { btn?.classList.remove('bot-speaking'); window.__botSpeakingUntil = 0; };
+        au.onerror = () => { btn?.classList.remove('bot-speaking'); window.__botSpeakingUntil = 0; };
+        await au.play();
+      } catch (e) {
+        try { document.getElementById('btn-bot-voice-toggle')?.classList.remove('bot-speaking'); } catch (_) {}
+        window.__botSpeakingUntil = 0;
+        ocrLog('Fish nu a vorbit acum — trec pe vocea Browser.');
+        botSpeak(text, {});
+      }
+    };
+    ocrSpeakChain = ocrSpeakChain.then(run, run);
+    return ocrSpeakChain;
+  }
+  function ocrStopSpeech() {
+    try { if (window.__ocrFishAu) { window.__ocrFishAu.pause(); window.__ocrFishAu = null; } } catch (e) {}
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+    ocrSpeakChain = Promise.resolve();
+    try { document.getElementById('btn-bot-voice-toggle')?.classList.remove('bot-speaking'); } catch (e) {}
+  }
+  function ocrCaptureCanvas(region) {
+    if (!ocrVideo || ocrVideo.readyState < 2 || !ocrVideo.videoWidth) return null;
+    const vw = ocrVideo.videoWidth, vh = ocrVideo.videoHeight;
+    let sx = 0, sy = 0, sw = vw, sh = vh;
+    if (region && ocrWrap) {
+      const wr = ocrWrap.getBoundingClientRect();
+      const rr = ocrRoi.getBoundingClientRect();
+      sx = Math.max(0, (rr.left - wr.left) / Math.max(1, wr.width)) * vw;
+      sy = Math.max(0, (rr.top - wr.top) / Math.max(1, wr.height)) * vh;
+      sw = Math.max(40, rr.width / Math.max(1, wr.width) * vw);
+      sh = Math.max(30, rr.height / Math.max(1, wr.height) * vh);
+    }
+    const c = document.createElement('canvas');
+    const maxW = 1280;
+    const scale = Math.min(1, maxW / sw);
+    c.width = Math.round(sw * scale); c.height = Math.round(sh * scale);
+    const ctx = c.getContext('2d');
+    try { ctx.filter = 'grayscale(1) contrast(1.18)'; } catch (e) {}
+    ctx.drawImage(ocrVideo, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    return c;
+  }
+  async function ocrReadCanvas(canvas) {
+    if (window.Tesseract) return await window.Tesseract.recognize(canvas, 'ron+eng');
+    await new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+      sc.onload = res; sc.onerror = rej;
+      document.head.appendChild(sc);
+    });
+    return await window.Tesseract.recognize(canvas, 'ron+eng');
+  }
+  async function ocrDescribeScreenGroq() {
+    const key = (localStorage.getItem('ballroomGroqKey') || '').trim();
+    if (!key) return null;
+    const c = ocrCaptureCanvas(false);
+    if (!c) return null;
+    const model = (document.getElementById('bot-visual-model')?.value || '').trim() || 'qwen/qwen3.6-27b';
+    const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key }, body: JSON.stringify({ model, temperature: 0.4, max_tokens: 140, messages: [{ role: 'user', content: [{ type: 'text', text: 'Descrie scurt, in romana (maxim 3 propozitii), ce se vede pe acest ecran de aplicatie LIVE: ce aplicatie/zone/text important se disting. Nu inventa detalii neclare.' }, { type: 'image_url', image_url: { url: c.toDataURL('image/jpeg', 0.72) } }] }] }) });
+    if (!resp.ok) throw new Error('Groq HTTP ' + resp.status);
+    const data = await resp.json();
+    return ((data?.choices?.[0]?.message?.content || '') + '').trim();
+  }
+  async function ocrTickScreen() {
+    if (!ocrScreenReadOn || !ocrStream || ocrBusy) return;
+    ocrBusy = true;
+    try {
+      ocrLog('Citesc ecranul întreg...');
+      let desc = null;
+      try { desc = await ocrDescribeScreenGroq(); } catch (e) { desc = null; }
+      if (desc) {
+        ocrLog('👁️ Ecran: ' + desc);
+        ocrSpeakFish(desc);
+      } else {
+        const c = ocrCaptureCanvas(false);
+        const res = c ? await ocrReadCanvas(c) : null;
+        const txt = ((res?.data?.text || '') + '').replace(/\s+/g, ' ').trim().slice(0, 700);
+        ocrLog(txt ? ('👁️ Text ecran (OCR): ' + txt) : 'Nu am citit text pe ecran. Alege o zonă mai clară / mai mare.');
+      }
+    } catch (e) { ocrLog('Eroare citire ecran: ' + (e?.message || e)); }
+    ocrBusy = false;
+  }
+  async function ocrTickZone() {
+    if (!ocrZoneOn || !ocrStream || ocrBusy) return;
+    ocrBusy = true;
+    try {
+      const c = ocrCaptureCanvas(true);
+      const res = c ? await ocrReadCanvas(c) : null;
+      const lines = ((res?.data?.text || '') + '').split(/\n+/).map(x => x.trim()).filter(x => x.length >= 3);
+      const fresh = [];
+      for (const line of lines) {
+        const k = line.toLowerCase();
+        if (!ocrSeenLines.has(k)) { ocrSeenLines.add(k); fresh.push(line); }
+      }
+      while (ocrSeenLines.size > 60) ocrSeenLines.delete(ocrSeenLines.values().next().value);
+      if (!fresh.length) { ocrLog('💬 Zonă chat: niciun mesaj nou.'); return; }
+      let spoke = false;
+      for (const line of fresh.slice(-3)) {
+        let nick = 'Invitat', msg = line;
+        const ci = line.indexOf(':');
+        if (ci > 1 && ci < 32) { nick = line.slice(0, ci).trim(); msg = line.slice(ci + 1).trim(); }
+        if (window.chatPopupAdd) window.chatPopupAdd(nick, msg);
+        if (ocrZoneVoiceOn && !spoke && msg) {
+          let reply = '';
+          try { reply = botLocalReply(nick, msg); } catch (e) {}
+          if (reply) { ocrSpeakFish(reply); spoke = true; }
+        }
+      }
+      ocrLog('💬 Zonă chat, nou: ' + fresh.slice(-2).join(' | ').slice(0, 300));
+    } catch (e) { ocrLog('Eroare citire zonă: ' + (e?.message || e)); }
+    ocrBusy = false;
+  }
+  function ocrRestartTimers() {
+    if (ocrScreenTimer) { clearInterval(ocrScreenTimer); ocrScreenTimer = null; }
+    if (ocrZoneTimer) { clearInterval(ocrZoneTimer); ocrZoneTimer = null; }
+    if (ocrScreenReadOn) { ocrScreenTimer = setInterval(ocrTickScreen, +document.getElementById('ocr-screen-int')?.value || 30000); setTimeout(ocrTickScreen, 700); }
+    if (ocrZoneOn) { ocrZoneTimer = setInterval(ocrTickZone, +document.getElementById('ocr-zone-int')?.value || 10000); setTimeout(ocrTickZone, 900); }
+  }
+  async function ocrToggleScreenShare() {
+    if (ocrStream) {
+      ocrStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+      ocrStream = null;
+      if (ocrVideo) ocrVideo.srcObject = null;
+      if (ocrWrap) ocrWrap.style.display = 'none';
+      ocrScreenReadOn = false; ocrZoneOn = false; ocrRestartTimers();
+      if (ocrScreenBtn) ocrScreenBtn.textContent = '🖥️ Ecran/Desktop: OFF';
+      ocrReadBtn.textContent = '👁️ Citire ecran întreg: OFF'; ocrReadBtn.classList.remove('btn-primary');
+      ocrZoneBtn.textContent = '💬 Zonă chat: OFF'; ocrZoneBtn.classList.remove('btn-primary');
+      ocrLog('Ecran oprit. Citirea e OFF.');
+      return;
+    }
+    try {
+      ocrStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+      ocrVideo.srcObject = ocrStream;
+      ocrWrap.style.display = 'block';
+      if (ocrScreenBtn) ocrScreenBtn.textContent = '🖥️ Ecran/Desktop: ON';
+      ocrScreenBtn.classList.add('btn-primary');
+      ocrLog('Ecran selectat. Pornește „Citire ecran întreg” și/sau „Zonă chat”.');
+      ocrStream.getVideoTracks().forEach(t => t.addEventListener('ended', () => ocrToggleScreenShare()));
+    } catch (e) { ocrLog('Nu s-a putut partaja ecranul: ' + (e?.message || e)); }
+  }
+  ocrScreenBtn?.addEventListener('click', ocrToggleScreenShare);
+  ocrReadBtn?.addEventListener('click', () => {
+    if (!ocrStream) { ocrLog('Mai întâi apasă „Ecran/Desktop” și alege tot ecranul sau fereastra.'); return; }
+    ocrScreenReadOn = !ocrScreenReadOn;
+    ocrReadBtn.textContent = ocrScreenReadOn ? '👁️ Citire ecran întreg: ON' : '👁️ Citire ecran întreg: OFF';
+    ocrReadBtn.classList.toggle('btn-primary', ocrScreenReadOn);
+    ocrRestartTimers();
+  });
+  ocrZoneBtn?.addEventListener('click', () => {
+    if (!ocrStream) { ocrLog('Mai întâi apasă „Ecran/Desktop”, apoi poziționează cadrul portocaliu peste chat.'); return; }
+    ocrZoneOn = !ocrZoneOn;
+    ocrZoneBtn.textContent = ocrZoneOn ? '💬 Zonă chat: ON' : '💬 Zonă chat: OFF';
+    ocrZoneBtn.classList.toggle('btn-primary', ocrZoneOn);
+    if (ocrZoneOn) ocrSeenLines.clear();
+    ocrRestartTimers();
+  });
+  function ocrSyncZoneVoiceBtn() { if (ocrZoneVoiceBtn) { ocrZoneVoiceBtn.textContent = ocrZoneVoiceOn ? '🎙️ Răspuns vocal zonă: ON' : '🎙️ Răspuns vocal zonă: OFF'; ocrZoneVoiceBtn.classList.toggle('btn-primary', ocrZoneVoiceOn); } }
+  ocrZoneVoiceBtn?.addEventListener('click', () => { ocrZoneVoiceOn = !ocrZoneVoiceOn; if (!ocrZoneVoiceOn) ocrStopSpeech(); ocrSyncZoneVoiceBtn(); ocrSaveSettings(); });
+  ocrSyncZoneVoiceBtn();
+  ocrVoiceSelect?.addEventListener('change', ocrSaveSettings);
+  document.getElementById('ocr-screen-int')?.addEventListener('change', () => { ocrSaveSettings(); ocrRestartTimers(); });
+  document.getElementById('ocr-zone-int')?.addEventListener('change', () => { ocrSaveSettings(); ocrRestartTimers(); });
+  document.getElementById('btn-fish-save')?.addEventListener('click', () => {
+    const v = (fishKeyEl?.value || '').trim();
+    try { localStorage.setItem('ballroomFishKey', v); localStorage.setItem('fishKey', v); } catch (e) {}
+    showToast(v ? '🔑 Cheie Fish salvată doar pe laptop' : 'Cheie Fish ștearsă');
+  });
+  fishKeyEl?.addEventListener('change', () => { try { const v = (fishKeyEl?.value || '').trim(); localStorage.setItem('ballroomFishKey', v); localStorage.setItem('fishKey', v); } catch (e) {} });
+  document.getElementById('btn-fish-test')?.addEventListener('click', () => ocrSpeakFish('Test voce. Sunt botul de la Ballroom Party.'));
+  document.getElementById('btn-ocr-stop')?.addEventListener('click', () => {
+    ocrScreenReadOn = false; ocrZoneOn = false; ocrRestartTimers(); ocrStopSpeech();
+    ocrReadBtn.textContent = '👁️ Citire ecran întreg: OFF'; ocrReadBtn.classList.remove('btn-primary');
+    ocrZoneBtn.textContent = '💬 Zonă chat: OFF'; ocrZoneBtn.classList.remove('btn-primary');
+    ocrLog('Citire oprită + voce oprită. Ecranul/Desktop rămâne selectat, dar nu mai citește.');
+  });
+  document.getElementById('ocr-photo')?.addEventListener('change', async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    try {
+      const img = new Image();
+      img.src = URL.createObjectURL(f);
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const ctx = c.getContext('2d');
+      try { ctx.filter = 'grayscale(1) contrast(1.18)'; } catch (_) {}
+      ctx.drawImage(img, 0, 0);
+      const res = await ocrReadCanvas(c);
+      const txt = ((res?.data?.text || '') + '').trim();
+      ocrLog(txt ? ('📷 Poză OCR: ' + txt.slice(0, 700)) : 'Nu am citit text în poză.');
+    } catch (err) { ocrLog('Eroare OCR poză: ' + (err?.message || err)); }
+  });
+  // ROI drag + resize (procentaje via wrap)
+  let ocrRoiDrag = null;
+  ocrRoi?.addEventListener('pointerdown', (e) => {
+    if (e.target.id === 'ocr-roi-handle') return;
+    const wr = ocrWrap.getBoundingClientRect(), rr = ocrRoi.getBoundingClientRect();
+    ocrRoiDrag = { mode: 'move', dx: e.clientX - rr.left, dy: e.clientY - rr.top, x: e.clientX, y: e.clientY, w: rr.width, h: rr.height };
+    ocrRoi.setPointerCapture(e.pointerId);
+  });
+  ocrRoi?.addEventListener('pointermove', (e) => {
+    if (!ocrRoiDrag) return;
+    const wr = ocrWrap.getBoundingClientRect();
+    if (ocrRoiDrag.mode === 'resize') {
+      ocrRoi.style.width = Math.max(70, Math.min(wr.width - ocrRoi.offsetLeft, ocrRoiDrag.w + e.clientX - ocrRoiDrag.x)) + 'px';
+      ocrRoi.style.height = Math.max(45, Math.min(wr.height - ocrRoi.offsetTop, ocrRoiDrag.h + e.clientY - ocrRoiDrag.y)) + 'px';
+    } else {
+      ocrRoi.style.left = Math.max(0, Math.min(wr.width - ocrRoi.offsetWidth, e.clientX - wr.left - ocrRoiDrag.dx)) + 'px';
+      ocrRoi.style.top = Math.max(0, Math.min(wr.height - ocrRoi.offsetHeight, e.clientY - wr.top - ocrRoiDrag.dy)) + 'px';
+    }
+  });
+  ocrRoi?.addEventListener('pointerup', () => { ocrRoiDrag = null; });
+  document.getElementById('ocr-roi-handle')?.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    const rr = ocrRoi.getBoundingClientRect();
+    ocrRoiDrag = { mode: 'resize', x: e.clientX, y: e.clientY, w: rr.width, h: rr.height };
+    ocrRoi.setPointerCapture(e.pointerId);
+  });
   botTimers();
   const charsLayer = document.getElementById('characters');
   let dragC = null;

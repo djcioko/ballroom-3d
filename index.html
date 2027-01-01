@@ -4,13 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ballroom Party – Masked Ball</title>
-<link rel="stylesheet" href="style.css?v=15" />
+<link rel="stylesheet" href="style.css?v=17" />
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
   <div id="scene" class="scene">
     <img id="bg-image" class="bg-media" alt="background" style="display:none;" />
     <video id="bg-video" class="bg-media" autoplay muted loop playsinline style="display:none;"></video>
     <div id="bg-fallback" class="bg-fallback"></div>
+    <div id="scene3d-wrap" style="display:none;"><canvas id="scene3d-canvas"></canvas><div id="scene3d-hint">🧊 Scenă 3D — trage cu mouse-ul = rotire, rotița = zoom</div></div>
     <div class="led-beams"></div>
     <div id="dj-booth" class="dj-booth">
       <div class="dj-label">DJ <span id="dj-name">CIOKO</span></div>
@@ -44,6 +46,17 @@
 <button id="online-sound" type="button" style="position:absolute;top:38px;right:8px;z-index:6;padding:5px 9px;border-radius:999px;border:1px solid #38bdf8;background:rgba(15,38,54,.92);color:#eaf6ff;font-size:11px;font-weight:700;cursor:pointer;">🔊 Sunet</button>
       <div id="online-resize" class="webcam-resize" title="Trage pentru scalare"></div>
     </div>
+    <div id="chat-popup" class="chat-popup" style="display:none;">
+      <div id="chat-header" class="chat-header">
+        <span>💬 Comentarii LIVE</span>
+        <span>
+          <button id="chat-clear" type="button" title="Șterge mesajele">🧹</button>
+          <button id="chat-close" type="button" title="Închide chatul">✕</button>
+        </span>
+      </div>
+      <div id="chat-messages"></div>
+      <div id="chat-resize" class="chat-resize" title="Trage pentru scalare"></div>
+    </div>
     <button id="scene-fullscreen-btn" class="scene-btn" title="Fullscreen scenă (F)">⛶ Fullscreen</button>
     <button id="show-panel-btn" class="show-panel-btn" title="Arată panoul de control (H)">⚙ Panou</button>
   </div>
@@ -74,6 +87,7 @@
           </select>
         </div>
         <label class="checkbox"><input type="checkbox" id="bot-voice" checked /> Vocea botului ON</label>
+        <div class="btn-row" style="margin-top:6px;"><button id="btn-bot-voice-toggle" class="btn btn-primary" style="flex:1;">🎙️ Vocea botului: ON</button></div>
         <label class="checkbox"><input type="checkbox" id="bot-read-chat" checked /> Citește și răspunde la comentarii</label>
         <label class="checkbox"><input type="checkbox" id="bot-auto" checked /> Promo + întrebări automate</label>
                 <label class="checkbox"><input type="checkbox" id="bot-visual" /> 👁️ Bot vizual: caterincă din poza de profil (OFF)</label>
@@ -92,6 +106,9 @@
         </div>
                 <div class="btn-row" style="margin-top:8px;">
           <button id="btn-online-webcam" class="btn" style="flex:1;">📡 Webcam Online Telefon: OFF</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="btn-chat-popup" class="btn" style="flex:1;">💬 Chat Popup: OFF</button>
         </div>
         <div class="btn-row" style="margin-top:8px;">
           <button id="btn-orient-landscape" class="btn" style="flex:1;">▭ Orizontal</button>
@@ -162,6 +179,7 @@
             <option value="custom">Fundal personalizat (upload)</option>
           </select>
         </div>
+        <div class="btn-row" style="margin-top:8px;"><button id="btn-scene3d" class="btn" style="flex:1;">🧊 Scenă 3D: OFF</button></div>
         <div class="field" style="margin-top:10px;">
           <label>Upload Fundal (foto sau video mp4)</label>
           <input type="file" id="bg-upload" accept="image/*,video/mp4,video/webm" />
@@ -245,6 +263,6 @@
       </div>
     </div>
   </div>
- <script src="app.js?v=15"></script>
+ <script src="app.js?v=17"></script>
 </body>
 </html>

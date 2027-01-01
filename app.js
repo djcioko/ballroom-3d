@@ -812,6 +812,146 @@ function bindEvents() {
     onlinePopup.style.height = Math.max(140, onlineResizeDrag.h + (e.clientY - onlineResizeDrag.y)) + 'px';
   });
   onlineResize.addEventListener('pointerup', () => onlineResizeDrag = null);
+  const chatPopupEl = document.getElementById('chat-popup');
+  const chatMessagesEl = document.getElementById('chat-messages');
+  const chatBtn = document.getElementById('btn-chat-popup');
+  let chatOpen = false;
+  function chatEscape(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+  window.chatPopupAdd = function(nick, text) {
+    if (!chatPopupEl || !chatMessagesEl || !text) return;
+    const row = document.createElement('div');
+    row.className = 'chat-msg';
+    row.innerHTML = '<b>' + chatEscape(nick || 'Invitat') + ':</b> ' + chatEscape(text);
+    chatMessagesEl.appendChild(row);
+    while (chatMessagesEl.children.length > 8) chatMessagesEl.removeChild(chatMessagesEl.firstChild);
+  };
+  function saveChatPopupPos() {
+    try { localStorage.setItem('ballroomChatPopup', JSON.stringify({ left: chatPopupEl.style.left, bottom: chatPopupEl.style.bottom, width: chatPopupEl.style.width, height: chatPopupEl.style.height, open: chatOpen })); } catch (e) {}
+  }
+  function setChatPopup(on) {
+    chatOpen = !!on;
+    if (!chatPopupEl || !chatBtn) return;
+    chatPopupEl.style.display = chatOpen ? 'flex' : 'none';
+    chatBtn.textContent = chatOpen ? '💬 Chat Popup: ON' : '💬 Chat Popup: OFF';
+    chatBtn.classList.toggle('btn-primary', chatOpen);
+    saveChatPopupPos();
+  }
+  try {
+    const savedChat = JSON.parse(localStorage.getItem('ballroomChatPopup') || 'null');
+    if (savedChat) {
+      if (savedChat.left) chatPopupEl.style.left = savedChat.left;
+      if (savedChat.bottom) chatPopupEl.style.bottom = savedChat.bottom;
+      if (savedChat.width) chatPopupEl.style.width = savedChat.width;
+      if (savedChat.height) chatPopupEl.style.height = savedChat.height;
+    }
+  } catch (e) {}
+  chatBtn?.addEventListener('click', () => setChatPopup(!chatOpen));
+  document.getElementById('chat-close')?.addEventListener('click', () => setChatPopup(false));
+  document.getElementById('chat-clear')?.addEventListener('click', () => { if (chatMessagesEl) chatMessagesEl.innerHTML = ''; });
+  const chatHeader = document.getElementById('chat-header');
+  let chatDrag = null;
+  chatHeader?.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    const r = chatPopupEl.getBoundingClientRect();
+    const sr = sceneEl.getBoundingClientRect();
+    chatDrag = { dx: e.clientX - r.left, dy: e.clientY - r.top, sw: sr.width, sh: sr.height };
+    chatHeader.setPointerCapture(e.pointerId);
+  });
+  chatHeader?.addEventListener('pointermove', (e) => {
+    if (!chatDrag) return;
+    const sr = sceneEl.getBoundingClientRect();
+    chatPopupEl.style.left = ((e.clientX - sr.left - chatDrag.dx) / sr.width * 100) + '%';
+    chatPopupEl.style.bottom = ((sr.bottom - (e.clientY - sr.top + chatPopupEl.offsetHeight - chatDrag.dy)) / sr.height * 100) + '%';
+  });
+  chatHeader?.addEventListener('pointerup', () => { if (chatDrag) { chatDrag = null; saveChatPopupPos(); } });
+  const chatResizeEl = document.getElementById('chat-resize');
+  let chatResizeDrag = null;
+  chatResizeEl?.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    const r = chatPopupEl.getBoundingClientRect();
+    chatResizeDrag = { x: e.clientX, y: e.clientY, w: r.width, h: r.height };
+    chatResizeEl.setPointerCapture(e.pointerId);
+  });
+  chatResizeEl?.addEventListener('pointermove', (e) => {
+    if (!chatResizeDrag) return;
+    chatPopupEl.style.width = Math.max(220, chatResizeDrag.w + (e.clientX - chatResizeDrag.x)) + 'px';
+    chatPopupEl.style.height = Math.max(120, chatResizeDrag.h + (e.clientY - chatResizeDrag.y)) + 'px';
+  });
+  chatResizeEl?.addEventListener('pointerup', () => { if (chatResizeDrag) { chatResizeDrag = null; saveChatPopupPos(); } });
+  const scene3dWrap = document.getElementById('scene3d-wrap');
+  const scene3dCanvas = document.getElementById('scene3d-canvas');
+  const scene3dHint = document.getElementById('scene3d-hint');
+  const scene3dBtn = document.getElementById('btn-scene3d');
+  let scene3dOn = false;
+  let scene3dLoading = false;
+  let scene3dRenderer = null;
+  let scene3dScene = null;
+  let scene3dCamera = null;
+  let scene3dControls = null;
+  function scene3dResize() {
+    if (!scene3dRenderer || !scene3dWrap || !scene3dCamera) return;
+    const w = scene3dWrap.clientWidth || innerWidth;
+    const h = scene3dWrap.clientHeight || innerHeight;
+    scene3dCamera.aspect = w / h;
+    scene3dCamera.updateProjectionMatrix();
+    scene3dRenderer.setSize(w, h, false);
+  }
+  function scene3dAnimate() {
+    requestAnimationFrame(scene3dAnimate);
+    if (!scene3dOn || !scene3dRenderer || !scene3dScene) return;
+    if (scene3dControls) scene3dControls.update();
+    scene3dRenderer.render(scene3dScene, scene3dCamera);
+  }
+  async function scene3dInit() {
+    if (scene3dLoading || scene3dRenderer) return;
+    scene3dLoading = true;
+    try {
+      const THREE = await import('three');
+      const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+      const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+      const sc = new THREE.Scene();
+      const cam = new THREE.PerspectiveCamera(58, 16/9, 0.1, 100);
+      cam.position.set(0, 4.0, 11.5);
+      const ren = new THREE.WebGLRenderer({ canvas: scene3dCanvas, antialias: true, alpha: true });
+      ren.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+      const controls = new OrbitControls(cam, scene3dCanvas);
+      controls.target.set(0, 1.3, -1);
+      controls.enableDamping = true;
+      controls.maxPolarAngle = Math.PI * 0.52;
+      controls.minDistance = 3;
+      controls.maxDistance = 20;
+      scene3dScene = sc; scene3dCamera = cam; scene3dRenderer = ren; scene3dControls = controls;
+      sc.add(new THREE.AmbientLight(0xffffff, 0.9));
+      const dir = new THREE.DirectionalLight(0xffffff, 1.2); dir.position.set(6, 10, 7); sc.add(dir);
+      const loader = new GLTFLoader();
+      loader.load('scena-ballroom-3d.glb',
+        (gltf) => { sc.add(gltf.scene); if (scene3dHint) scene3dHint.textContent = '🧊 Scenă 3D încărcată — trage cu mouse-ul = rotire, rotița = zoom'; scene3dResize(); },
+        undefined,
+        (err) => { if (scene3dHint) scene3dHint.textContent = 'Eroare la încărcarea scenei 3D'; console.log('Scene3D error', err); }
+      );
+      scene3dResize();
+      scene3dAnimate();
+    } catch (e) {
+      if (scene3dHint) scene3dHint.textContent = 'Nu s-a putut încărca scena 3D (verifică internetul)';
+      console.log('Scene3D init error', e);
+    }
+    scene3dLoading = false;
+  }
+  function setScene3d(on) {
+    scene3dOn = !!on;
+    if (!scene3dWrap || !scene3dBtn) return;
+    scene3dWrap.style.display = scene3dOn ? 'block' : 'none';
+    scene3dBtn.textContent = scene3dOn ? '🧊 Scenă 3D: ON' : '🧊 Scenă 3D: OFF';
+    scene3dBtn.classList.toggle('btn-primary', scene3dOn);
+    try { localStorage.setItem('ballroomScene3d', scene3dOn ? '1' : '0'); } catch (e) {}
+    if (scene3dOn) {
+      if (scene3dHint) scene3dHint.textContent = '🧊 Se încarcă scena 3D...';
+      scene3dInit().then(() => scene3dResize());
+    }
+  }
+  scene3dBtn?.addEventListener('click', () => setScene3d(!scene3dOn));
+  addEventListener('resize', scene3dResize);
+  try { if (localStorage.getItem('ballroomScene3d') === '1') setTimeout(() => setScene3d(true), 300); } catch (e) {}
   botTimers();
   const charsLayer = document.getElementById('characters');
   let dragC = null;
@@ -946,11 +1086,29 @@ function bindEvents() {
       playSoundFile(s, fb);
     });
   });
+  const botVoiceBtn = document.getElementById('btn-bot-voice-toggle');
+  const botVoiceBox = document.getElementById('bot-voice');
+  function syncBotVoiceBtn() {
+    if (!botVoiceBtn || !botVoiceBox) return;
+    const on = !!botVoiceBox.checked;
+    botVoiceBtn.textContent = on ? '🎙️ Vocea botului: ON' : '🔇 Vocea botului: OFF';
+    botVoiceBtn.classList.toggle('btn-primary', on);
+  }
+  function setBotVoice(on) {
+    if (!botVoiceBox) return;
+    botVoiceBox.checked = !!on;
+    if (!on && 'speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+    syncBotVoiceBtn();
+  }
+  botVoiceBtn?.addEventListener('click', () => { setBotVoice(!(botVoiceBox && botVoiceBox.checked)); showToast((botVoiceBox && botVoiceBox.checked) ? '🎙️ Vocea botului pornită' : '🔇 Vocea botului oprită'); });
+  botVoiceBox?.addEventListener('change', () => { if (!botVoiceBox.checked && 'speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (_) {} } syncBotVoiceBtn(); });
+  syncBotVoiceBtn();
   document.getElementById('btn-stop-audio').addEventListener('click', () => {
     Object.values(soundCache).forEach(a => { try { a.pause(); a.currentTime = 0; } catch (e) {} });
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    setBotVoice(false);
     const cs = document.getElementById('custom-sound'); if (cs) cs.pause();
-    showToast('⛔ Sunetele au fost oprite');
+    showToast('⛔ Sunetele și vocea botului au fost oprite');
   });
 }
 
@@ -1059,7 +1217,7 @@ function handleTikfinityEvent(raw) {
     onChatJoin(nick, avatar);
     if (!wasOnRing && !['chat', 'like'].includes(ev)) botGreeting(nick);
   }
-  if (ev === 'chat' && commentText) botHandleChat(nick, commentText);
+  if (ev === 'chat' && commentText) { botHandleChat(nick, commentText); if (window.chatPopupAdd) window.chatPopupAdd(nick, commentText); }
   if (ev === 'like') {
     const amt = Math.max(1, Math.min(10, parseInt(data.likeCount || data.count || 1) || 1));
     const target = CHARACTERS.find(c => c.name === nick);

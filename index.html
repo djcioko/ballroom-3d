@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ballroom Party – Masked Ball</title>
-<link rel="stylesheet" href="style.css?v=19" />
+<link rel="stylesheet" href="style.css?v=20" />
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -72,6 +73,45 @@
       <div class="btn-row" style="margin-bottom:14px;">
         <button id="btn-panel-onoff" class="btn" style="flex:1;">⏻ Închide panoul</button>
         <button id="btn-fullscreen-2" class="btn btn-primary" style="flex:1;">⛶ Fullscreen scenă</button>
+      </div>
+      <div class="section" style="margin-top:0; padding-top:6px; border-top:none;">
+        <h3>👁️ CITIRE ECRAN / CHAT (OCR + Fish)</h3>
+        <div class="btn-row" style="margin-top:6px;"><button id="btn-ocr-screen" class="btn" style="flex:1;">🖥️ Ecran/Desktop: OFF</button></div>
+        <div id="ocr-video-wrap" style="display:none; margin-top:8px;">
+          <video id="ocr-video" autoplay playsinline muted></video>
+          <div id="ocr-roi"><div id="ocr-roi-label">💬 ZONĂ CHAT — trage-mă, scalează din colț</div><div id="ocr-roi-handle"></div></div>
+        </div>
+        <p class="hint" id="ocr-status" style="margin-top:6px;">Citire oprită. Alege Desktop (tot ecranul) sau o fereastră, apoi pornește citirea.</p>
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="btn-ocr-readscreen" class="btn" style="flex:1;">👁️ Citire ecran întreg: OFF</button>
+          <select id="ocr-screen-int" title="Interval citire ecran întreg" style="flex:0 0 92px;">
+            <option value="10000">10 sec</option><option value="30000" selected>30 sec</option><option value="60000">60 sec</option>
+          </select>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="btn-ocr-zone" class="btn" style="flex:1;">💬 Zonă chat: OFF</button>
+          <select id="ocr-zone-int" title="Interval citire zonă chat" style="flex:0 0 92px;">
+            <option value="10000" selected>10 sec</option><option value="30000">30 sec</option><option value="60000">60 sec</option>
+          </select>
+        </div>
+        <div class="btn-row" style="margin-top:8px;"><button id="btn-ocr-zone-voice" class="btn" style="flex:1;">🎙️ Răspuns vocal zonă: OFF</button></div>
+        <label style="margin-top:8px;">Poză încărcată (OCR o dată, fără cameră)</label>
+        <input type="file" id="ocr-photo" accept="image/*" />
+        <label style="margin-top:8px;">Voce răspuns (Fish Audio / Browser)</label>
+        <select id="ocr-voice-select">
+          <option value="fish-custom">Fish — vocea ta</option>
+          <option value="fish-jarvis">Fish — Jarvis</option>
+          <option value="fish-sarah">Fish — Sarah</option>
+          <option value="browser" selected>Browser română (fără cheie)</option>
+        </select>
+        <input type="password" id="fish-key" placeholder="Cheie Fish Audio — lipește aici, salvată doar pe laptop" autocomplete="off" style="margin-top:8px; width:100%; background:#0d0d18; border:1px solid #2a2a45; border-radius:8px; padding:9px 11px; color:#e0e0ff; font-size:0.9rem;" />
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="btn-fish-save" class="btn" style="flex:1;">💾 Salvează cheia Fish</button>
+          <button id="btn-fish-test" class="btn" style="flex:1;">▶ Testează vocea</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px;"><button id="btn-ocr-stop" class="btn" style="flex:1; background:#7f1d1d;">■ OPREȘTE CITIREA + VOCEA</button></div>
+        <div id="ocr-results"></div>
+        <p class="hint" style="margin-top:6px;">TikFinity rămâne sursa principală de chat. Zona OCR e alternativă, pentru ce nu e în TikFinity.</p>
       </div>
       <div class="section" style="margin-top:0; padding-top:6px; border-top:none;">
         <h3>🤖 BOT VORBITOR</h3>
@@ -263,6 +303,6 @@
       </div>
     </div>
   </div>
- <script src="app.js?v=19"></script>
+ <script src="app.js?v=20"></script>
 </body>
 </html>

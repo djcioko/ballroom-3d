@@ -698,7 +698,7 @@ body.portrait-mode .scene {
 
 #ocr-video-wrap { position:relative; width:100%; aspect-ratio:16/9; background:#000; border:1px solid #2b5c7d; border-radius:10px; overflow:hidden; }
 #ocr-video { width:100%; height:100%; object-fit:cover; display:block; }
-#ocr-roi { position:absolute; left:55%; top:22%; width:42%; height:52%; border:2px dashed #fb923c; background:rgba(251,146,60,.10); cursor:move; touch-action:none; z-index:3; }
-#ocr-roi-label { position:absolute; top:0; left:0; right:0; background:rgba(0,0,0,.65); color:#fed7aa; font-size:10px; font-weight:700; padding:3px 6px; pointer-events:none; }
-#ocr-roi-handle { position:absolute; right:0; bottom:0; width:18px; height:18px; background:#fb923c; cursor:nwse-resize; touch-action:none; }
+#ocr-roi { position:absolute; left:55%; top:22%; width:42%; height:52%; border:2px solid #38bdf8; background:rgba(56,189,248,.10); box-shadow:0 0 0 1px rgba(56,189,248,.35); cursor:move; touch-action:none; z-index:3; }
+#ocr-roi-label { position:absolute; top:0; left:0; right:0; background:rgba(0,0,0,.65); color:#bae6fd; font-size:10px; font-weight:700; padding:3px 6px; pointer-events:none; }
+#ocr-roi-handle { position:absolute; right:0; bottom:0; width:18px; height:18px; background:#38bdf8; cursor:nwse-resize; touch-action:none; }
 #ocr-results { margin-top:8px; max-height:110px; overflow:auto; background:rgba(0,0,0,.35); border:1px solid rgba(125,211,252,.25); border-radius:8px; padding:7px 9px; font-size:11px; line-height:1.4; color:#dbeafe; white-space:pre-wrap; word-break:break-word; }

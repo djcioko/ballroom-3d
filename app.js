@@ -1065,6 +1065,7 @@ function bindEvents() {
     }
     if (fishKeyEl) fishKeyEl.value = localStorage.getItem('ballroomFishKey') || localStorage.getItem('fishKey') || '';
   } catch (e) {}
+  function fishSayErr(msg) { try { const el = document.getElementById('fish-last-error'); if (el) el.textContent = '🔊 Ultima voce Fish: ' + msg; } catch (e) {} }
   function ocrFishKey() {
     const v = (fishKeyEl?.value || localStorage.getItem('ballroomFishKey') || localStorage.getItem('fishKey') || '').trim().replace(/[\s"']/g, '');
     return v;
@@ -1074,7 +1075,7 @@ function bindEvents() {
       const mode = ocrVoiceSelect?.value || 'browser';
       if (!String(mode).startsWith('fish')) { botSpeak(text, {}); return; }
       const key = ocrFishKey();
-      if (!key || key.includes('****') || key.length < 20) { ocrLog('Cheia Fish lipsește/scurtată — vorbesc cu vocea Browser. Lipește cheia completă în câmp.'); botSpeak(text, {}); return; }
+      if (!key || key.includes('****') || key.length < 20) { fishSayErr('cheia Fish lipsește sau e scurtată (cu ****). Lipește cheia COMPLETĂ și apasă Salvează.'); ocrLog('Cheia Fish lipsește/scurtată — vorbesc cu vocea Browser. Lipește cheia completă în câmp.'); botSpeak(text, {}); return; }
       const refId = ocrFishRef(mode);
       if (mode === 'fish-mine' && !refId) ocrLog('⚠️ Nu am găsit ID-ul vocii în link — Fish vorbește cu vocea implicită. Lipește linkul complet din Fish Studio pentru vocea ta.');
       try {
@@ -1094,9 +1095,11 @@ function bindEvents() {
         au.onended = () => { btn?.classList.remove('bot-speaking'); window.__botSpeakingUntil = 0; };
         au.onerror = () => { btn?.classList.remove('bot-speaking'); window.__botSpeakingUntil = 0; };
         await au.play();
+        fishSayErr('Fish A VORBIT acum ✅ (dacă nu s-a auzit, verifică volumul/sonorul laptopului).');
       } catch (e) {
         try { document.getElementById('btn-bot-voice-toggle')?.classList.remove('bot-speaking'); } catch (_) {}
         window.__botSpeakingUntil = 0;
+        fishSayErr('Fish a refuzat: ' + (e?.message || e) + ' — 401=cheie greșită/trunchiată, 403=fără Text to Speech, Failed to fetch=CORS/conexiune blocată în browser.');
         ocrLog('Fish nu a vorbit acum (' + (e?.message || e) + ') — trec pe vocea Browser.');
         window.__inFishFallback = true;
         try { botSpeak(text, {}); } finally { window.__inFishFallback = false; }
@@ -1105,7 +1108,7 @@ function bindEvents() {
     ocrSpeakChain = ocrSpeakChain.then(run, run);
     return ocrSpeakChain;
   }
-  try { window.__ballroomFishSpeak = ocrSpeakFish; window.__ballroomFishMode = () => ocrVoiceSelect?.value || 'browser'; } catch (e) {}
+  try { window.__fishSayErr = fishSayErr; window.__ballroomFishSpeak = ocrSpeakFish; window.__ballroomFishMode = () => ocrVoiceSelect?.value || 'browser'; } catch (e) {}
   function ocrStopSpeech() {
     try { if (window.__ocrFishAu) { window.__ocrFishAu.pause(); window.__ocrFishAu = null; } } catch (e) {}
     try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
@@ -1218,7 +1221,7 @@ function bindEvents() {
       ocrScreenReadOn = false; ocrZoneOn = false; ocrRestartTimers();
       if (ocrScreenBtn) ocrScreenBtn.textContent = '🖥️ Ecran/Desktop: OFF';
       ocrReadBtn.textContent = '👁️ Citire ecran întreg: OFF'; ocrReadBtn.classList.remove('btn-primary');
-      ocrZoneBtn.textContent = '💬 Zonă chat: OFF'; ocrZoneBtn.classList.remove('btn-primary');
+      if (ocrZoneBtn) ocrZoneBtn.textContent = '💬 Zonă chat: OFF'; ocrZoneBtn.classList.remove('btn-primary');
       ocrLog('Ecran oprit. Citirea e OFF.');
       return;
     }
@@ -1228,7 +1231,7 @@ function bindEvents() {
       ocrWrap.style.display = 'block';
       if (ocrScreenBtn) ocrScreenBtn.textContent = '🖥️ Ecran/Desktop: ON';
       ocrScreenBtn.classList.add('btn-primary');
-      ocrLog('Ecran selectat. Pornește „Citire ecran întreg” și/sau „Zonă chat”.');
+      ocrLog('Ecran selectat. Dacă ai ales tot ecranul, se văd și bookmarks — mai bine alege WINDOW/Fereastră. Pornește „Citire ecran întreg” și/sau „Zonă chat”.');
       ocrStream.getVideoTracks().forEach(t => t.addEventListener('ended', () => ocrToggleScreenShare()));
     } catch (e) { ocrLog('Nu s-a putut partaja ecranul: ' + (e?.message || e)); }
   }
@@ -1243,7 +1246,7 @@ function bindEvents() {
   ocrZoneBtn?.addEventListener('click', () => {
     if (!ocrStream) { ocrLog('Mai întâi apasă „Ecran/Desktop”, apoi poziționează cadrul portocaliu peste chat.'); return; }
     ocrZoneOn = !ocrZoneOn;
-    ocrZoneBtn.textContent = ocrZoneOn ? '💬 Zonă chat: ON' : '💬 Zonă chat: OFF';
+    if (ocrZoneBtn) ocrZoneBtn.textContent = ocrZoneOn ? '💬 Zonă chat: ON' : '💬 Zonă chat: OFF';
     ocrZoneBtn.classList.toggle('btn-primary', ocrZoneOn);
     if (ocrZoneOn) ocrSeenLines.clear();
     ocrRestartTimers();
@@ -1266,7 +1269,7 @@ function bindEvents() {
   document.getElementById('btn-ocr-stop')?.addEventListener('click', () => {
     ocrScreenReadOn = false; ocrZoneOn = false; ocrRestartTimers(); ocrStopSpeech();
     ocrReadBtn.textContent = '👁️ Citire ecran întreg: OFF'; ocrReadBtn.classList.remove('btn-primary');
-    ocrZoneBtn.textContent = '💬 Zonă chat: OFF'; ocrZoneBtn.classList.remove('btn-primary');
+    if (ocrZoneBtn) ocrZoneBtn.textContent = '💬 Zonă chat: OFF'; ocrZoneBtn.classList.remove('btn-primary');
     ocrLog('Citire oprită + voce oprită. Ecranul/Desktop rămâne selectat, dar nu mai citește.');
   });
   document.getElementById('ocr-photo')?.addEventListener('change', async (e) => {
@@ -1285,6 +1288,12 @@ function bindEvents() {
       const txt = ((res?.data?.text || '') + '').trim();
       ocrLog(txt ? ('📷 Poză OCR: ' + txt.slice(0, 700)) : 'Nu am citit text în poză.');
     } catch (err) { ocrLog('Eroare OCR poză: ' + (err?.message || err)); }
+  });
+  document.getElementById('btn-ocr-interface-zone')?.addEventListener('click', () => {
+    if (!ocrRoi || !ocrWrap) return;
+    // Linie albastră doar peste interfața paginii: exclude partea de sus (bookmarks / bara browserului, ~14%)
+    ocrRoi.style.left = '3%'; ocrRoi.style.top = '14%'; ocrRoi.style.width = '94%'; ocrRoi.style.height = '82%';
+    ocrLog('💙 Linia albastră e doar pe interfață, fără bara browserului. Pentru chat, mută/scază linia peste zona de chat, apoi pornește „Zonă chat”.');
   });
   // ROI drag + resize (procentaje via wrap)
   let ocrRoiDrag = null;
@@ -1730,7 +1739,10 @@ function botSpeak(text, opts) {
   opts = opts || {};
   if (!text) return;
   const voiceOn = document.getElementById('bot-voice')?.checked;
-  if (voiceOn === false || botHostTalking) return;
+  if (voiceOn === false || botHostTalking) {
+    try { if (window.__inFishFallback && window.__fishSayErr) window.__fishSayErr(botHostTalking ? 'Fish a picat ȘI Browser e oprit pentru că „Vorbesc eu acum” e ON — pune-l OFF.' : 'Fish a picat ȘI „Vocea botului” e OFF — pune ON.'); } catch (e) {}
+    return;
+  }
   try {
     const fishMode = window.__ballroomFishMode ? window.__ballroomFishMode() : '';
     if (!window.__inFishFallback && fishMode && String(fishMode).startsWith('fish') && typeof window.__ballroomFishSpeak === 'function') {

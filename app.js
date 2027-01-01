@@ -1097,13 +1097,15 @@ function bindEvents() {
       } catch (e) {
         try { document.getElementById('btn-bot-voice-toggle')?.classList.remove('bot-speaking'); } catch (_) {}
         window.__botSpeakingUntil = 0;
-        ocrLog('Fish nu a vorbit acum — trec pe vocea Browser.');
-        botSpeak(text, {});
+        ocrLog('Fish nu a vorbit acum (' + (e?.message || e) + ') — trec pe vocea Browser.');
+        window.__inFishFallback = true;
+        try { botSpeak(text, {}); } finally { window.__inFishFallback = false; }
       }
     };
     ocrSpeakChain = ocrSpeakChain.then(run, run);
     return ocrSpeakChain;
   }
+  try { window.__ballroomFishSpeak = ocrSpeakFish; window.__ballroomFishMode = () => ocrVoiceSelect?.value || 'browser'; } catch (e) {}
   function ocrStopSpeech() {
     try { if (window.__ocrFishAu) { window.__ocrFishAu.pause(); window.__ocrFishAu = null; } } catch (e) {}
     try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
@@ -1729,6 +1731,13 @@ function botSpeak(text, opts) {
   if (!text) return;
   const voiceOn = document.getElementById('bot-voice')?.checked;
   if (voiceOn === false || botHostTalking) return;
+  try {
+    const fishMode = window.__ballroomFishMode ? window.__ballroomFishMode() : '';
+    if (!window.__inFishFallback && fishMode && String(fishMode).startsWith('fish') && typeof window.__ballroomFishSpeak === 'function') {
+      window.__ballroomFishSpeak(text);
+      return;
+    }
+  } catch (e) {}
   if (!('speechSynthesis' in window)) return;
   try {
     if (opts.interrupt) window.speechSynthesis.cancel();

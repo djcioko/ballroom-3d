@@ -980,12 +980,56 @@ function bindEvents() {
   let ocrSpeakChain = Promise.resolve();
   const ocrSeenLines = new Set();
   const FISH_REFS = { 'fish-custom': '372cf0c61fb74fd8960f4c73af3c4cae', 'fish-jarvis': '14129c3e320149449d6bada6862f7338', 'fish-sarah': '933563129e564b19a115bedd57b7406a' };
+  const fishVoiceLinkEl = document.getElementById('fish-voice-link');
+  function parseFishVoiceId(v) {
+    const s = String(v || '').trim();
+    if (!s) return '';
+    const m32 = s.match(/[0-9a-f]{32}/i);
+    if (m32) return m32[0].toLowerCase();
+    const mu = s.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+    if (mu) return mu[0].replace(/-/g, '').toLowerCase();
+    return '';
+  }
+  function ocrFishRef(mode) {
+    if (mode === 'fish-mine') {
+      const savedId = (localStorage.getItem('ballroomFishVoiceId') || '').trim();
+      if (savedId) return savedId;
+      const fromField = parseFishVoiceId(fishVoiceLinkEl?.value || localStorage.getItem('ballroomFishVoiceLink') || '');
+      return fromField;
+    }
+    return FISH_REFS[mode] || FISH_REFS['fish-custom'];
+  }
+  try {
+    const savedLink = localStorage.getItem('ballroomFishVoiceLink') || '';
+    if (savedLink && fishVoiceLinkEl) fishVoiceLinkEl.value = savedLink;
+    const savedVoice = JSON.parse(localStorage.getItem('ballroomOcrSettings') || 'null')?.voice;
+    if (savedVoice && ocrVoiceSelect && [...ocrVoiceSelect.options].some(o => o.value === savedVoice)) ocrVoiceSelect.value = savedVoice;
+    else if (ocrVoiceSelect) ocrVoiceSelect.value = 'fish-mine';
+  } catch (e) {}
+  function saveFishVoiceLink() {
+    if (!fishVoiceLinkEl) return '';
+    const link = fishVoiceLinkEl.value.trim();
+    const id = parseFishVoiceId(link);
+    try {
+      localStorage.setItem('ballroomFishVoiceLink', link);
+      localStorage.setItem('ballroomFishVoiceId', id);
+      localStorage.setItem('fishVoiceLink', link);
+      if (id) localStorage.setItem('fishVoiceId', id);
+    } catch (e) {}
+    return id;
+  }
+  fishVoiceLinkEl?.addEventListener('change', () => {
+    const id = saveFishVoiceLink();
+    if (ocrVoiceSelect) { ocrVoiceSelect.value = 'fish-mine'; ocrSaveSettings(); }
+    showToast(id ? '🎙️ Vocea ta Fish salvată (ID detectat)' : 'Link salvat, dar nu am găsit ID-ul vocii în el');
+  });
+
   function ocrLog(msg) {
     if (ocrStatusEl) ocrStatusEl.textContent = msg;
     if (ocrResultsEl) { ocrResultsEl.textContent = msg; }
   }
   function ocrSaveSettings() {
-    try { localStorage.setItem('ballroomOcrSettings', JSON.stringify({ screenInt: document.getElementById('ocr-screen-int')?.value || '30000', zoneInt: document.getElementById('ocr-zone-int')?.value || '10000', voice: ocrVoiceSelect?.value || 'browser', zoneVoice: ocrZoneVoiceOn })); } catch (e) {}
+    try { localStorage.setItem('ballroomOcrSettings', JSON.stringify({ screenInt: document.getElementById('ocr-screen-int')?.value || '30000', zoneInt: document.getElementById('ocr-zone-int')?.value || '10000', voice: ocrVoiceSelect?.value || 'fish-mine', zoneVoice: ocrZoneVoiceOn, fishVoiceLink: localStorage.getItem('ballroomFishVoiceLink') || '', fishVoiceId: localStorage.getItem('ballroomFishVoiceId') || '' })); } catch (e) {}
   }
   try {
     const s = JSON.parse(localStorage.getItem('ballroomOcrSettings') || 'null');
@@ -1006,10 +1050,12 @@ function bindEvents() {
       if (!String(mode).startsWith('fish')) { botSpeak(text, {}); return; }
       const key = ocrFishKey();
       if (!key || key.includes('****') || key.length < 20) { ocrLog('Cheia Fish lipsește/scurtată — vorbesc cu vocea Browser. Lipește cheia completă în câmp.'); botSpeak(text, {}); return; }
+      const refId = ocrFishRef(mode);
+      if (!refId) { ocrLog('Lipește linkul vocii tale din Fish Studio în câmpul „vocea mea”, apoi apasă Salvează cheia Fish. Trec pe Browser.'); botSpeak(text, {}); return; }
       try {
         const ctl = new AbortController();
         const to = setTimeout(() => ctl.abort(), 25000);
-        const resp = await fetch('https://api.fish.audio/v1/tts', { method: 'POST', signal: ctl.signal, headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'model': 's3-pro-free' }, body: JSON.stringify({ text: String(text).slice(0, 600), reference_id: FISH_REFS[mode] || FISH_REFS['fish-custom'], format: 'mp3' }) });
+        const resp = await fetch('https://api.fish.audio/v1/tts', { method: 'POST', signal: ctl.signal, headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'model': 's3-pro-free' }, body: JSON.stringify({ text: String(text).slice(0, 600), reference_id: refId, format: 'mp3' }) });
         clearTimeout(to);
         if (!resp.ok) throw new Error('Fish HTTP ' + resp.status);
         const blob = await resp.blob();
@@ -1180,6 +1226,7 @@ function bindEvents() {
   document.getElementById('ocr-screen-int')?.addEventListener('change', () => { ocrSaveSettings(); ocrRestartTimers(); });
   document.getElementById('ocr-zone-int')?.addEventListener('change', () => { ocrSaveSettings(); ocrRestartTimers(); });
   document.getElementById('btn-fish-save')?.addEventListener('click', () => {
+    saveFishVoiceLink();
     const v = (fishKeyEl?.value || '').trim();
     try { localStorage.setItem('ballroomFishKey', v); localStorage.setItem('fishKey', v); } catch (e) {}
     showToast(v ? '🔑 Cheie Fish salvată doar pe laptop' : 'Cheie Fish ștearsă');

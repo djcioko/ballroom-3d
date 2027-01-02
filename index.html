@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ballroom Party – Masked Ball</title>
-<link rel="stylesheet" href="style.css?v=32" />
+<link rel="stylesheet" href="style.css?v=33" />
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -50,11 +50,13 @@
     <div id="vdo-popup" class="webcam-popup vdo-popup" style="display:none; left:16px; right:auto; bottom:90px; top:auto; width:340px; height:240px; z-index:90;">
       <div id="vdo-header" class="webcam-header">
         <span>🎥 VDO.Ninja — LIVE (vwYaCBSJ)</span>
+        <button id="vdo-mic-btn" type="button" title="Microfon VDO.Ninja ON/OFF" style="background:transparent;border:none;color:#7dd3fc;font-size:0.8rem;font-weight:700;cursor:pointer;margin-right:2px;">🎤 ON</button>
+        <button id="vdo-sound-btn" type="button" title="Sunet primit din VDO.Ninja ON/OFF" style="background:transparent;border:none;color:#7dd3fc;font-size:0.8rem;font-weight:700;cursor:pointer;margin-right:4px;">🔊 ON</button>
         <button id="vdo-open" type="button" title="Deschide VDO.Ninja în filă nouă" style="background:transparent;border:none;color:#38bdf8;font-size:0.95rem;cursor:pointer;margin-right:4px;">⧉</button>
         <button id="vdo-close" class="webcam-close" title="Închide VDO.Ninja">✕</button>
       </div>
       <iframe id="vdo-frame" title="VDO.Ninja" allow="camera; microphone; autoplay; clipboard-write; web-share" allowfullscreen></iframe>
-      <div id="vdo-status" style="position:absolute;left:8px;bottom:8px;right:8px;z-index:5;background:rgba(0,0,0,.72);color:#7dd3fc;font-size:11px;font-weight:700;padding:5px 8px;border-radius:6px;">Se încarcă VDO.Ninja...</div>
+      <div id="vdo-status" style="display:none; position:absolute;left:8px;bottom:8px;right:8px;z-index:5;background:rgba(0,0,0,.72);color:#7dd3fc;font-size:11px;font-weight:700;padding:5px 8px;border-radius:6px;">Se încarcă VDO.Ninja...</div>
       <div id="vdo-resize" class="webcam-resize" title="Trage pentru scalare"></div>
     </div>
     <div id="chat-popup" class="chat-popup" style="display:none;">
@@ -76,7 +78,7 @@
       
     <div id="panel" class="panel">
     <div class="panel-header">
-      <h2>Ballroom Party <span id="app-version" style="font-size:0.62em; background:#7c3aed; color:#fff; border-radius:999px; padding:2px 9px; vertical-align:middle; letter-spacing:0.03em;">v32</span></h2>
+      <h2>Ballroom Party <span id="app-version" style="font-size:0.62em; background:#7c3aed; color:#fff; border-radius:999px; padding:2px 9px; vertical-align:middle; letter-spacing:0.03em;">v33</span></h2>
       <div class="panel-actions">
         <button id="btn-fullscreen" class="btn-icon" title="Fullscreen scenă (F)" aria-label="Fullscreen scenă">⛶</button>
         <button id="toggle-panel" class="btn-icon" title="Închide panoul (H)" aria-label="Închide panoul">✕</button>
@@ -121,6 +123,10 @@
         </div>
                 <div class="btn-row" style="margin-top:8px;">
           <button id="btn-online-webcam" class="btn" style="flex:1;">📡 Camera Online (VDO.Ninja): OFF</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="btn-vdo-mic" class="btn" style="flex:1;">🎤 Mic VDO.Ninja: ON</button>
+          <button id="btn-vdo-sound" class="btn" style="flex:1;">🔊 Sunet VDO.Ninja: ON</button>
         </div>
         <div class="btn-row" style="margin-top:8px;">
           <button id="btn-chat-popup" class="btn" style="flex:1;">💬 Chat Popup: OFF</button>
@@ -320,6 +326,6 @@
       </div>
     </div>
   </div>
- <script src="app.js?v=32"></script>
+ <script src="app.js?v=33"></script>
 </body>
 </html>

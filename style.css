@@ -487,7 +487,8 @@ body.portrait-mode .scene {
 }
 .webcam-popup {
   position: absolute;
-  right: 16px;
+  left: 16px;
+  right: auto;
   bottom: 90px;
   width: 280px;
   height: 190px;
@@ -704,3 +705,14 @@ body.portrait-mode .scene {
 #ocr-results { margin-top:8px; max-height:110px; overflow:auto; background:rgba(0,0,0,.35); border:1px solid rgba(125,211,252,.25); border-radius:8px; padding:7px 9px; font-size:11px; line-height:1.4; color:#dbeafe; white-space:pre-wrap; word-break:break-word; }
 .vdo-popup { border-color:#38bdf8; }
 #vdo-frame { width:100%; height:calc(100% - 32px); border:0; display:block; background:#000; }
+/* v31: culori sectiuni panou */
+.section.sec-bot { border:2px solid #a855f7; border-radius:12px; }
+.section.sec-scene { border:2px solid #38bdf8; border-radius:12px; }
+.section.sec-png { border:2px solid #eab308; border-radius:12px; }
+.section.sec-desktop { border:2px solid #881337; border-radius:12px; }
+.section.sec-desktop.ocr-active { border-color:#38bdf8; box-shadow:0 0 12px rgba(56,189,248,.55); }
+.section.sec-ws { border:2px solid #fb923c; border-radius:12px; }
+.section.sec-sim { border:2px solid #2dd4bf; border-radius:12px; }
+.section.sec-up { border:2px solid #f472b6; border-radius:12px; }
+.section.sec-status { border:2px solid #64748b; border-radius:12px; }
+.vdo-popup { left:16px; right:auto; bottom:90px; top:auto; z-index:77; }

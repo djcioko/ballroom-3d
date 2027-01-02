@@ -792,7 +792,7 @@ function bindEvents() {
   const vdoPopup = document.getElementById('vdo-popup');
   const vdoFrame = document.getElementById('vdo-frame');
   const vdoStatusEl = document.getElementById('vdo-status');
-  const VDO_VIEW_URL = 'https://vdo.ninja/?view=vwYaCBSJ';
+  const VDO_VIEW_URL = 'https://vdo.ninja/?view=vwYaCBSJ&mutespeaker=0&volume=100';
   let vdoOnlineOpen = false;
   function vdoSetStatus(t) { if (vdoStatusEl) vdoStatusEl.textContent = t; }
   function setVdoOnline(on) {
@@ -813,19 +813,19 @@ function bindEvents() {
     }
   }
   document.getElementById('vdo-open')?.addEventListener('click', (e) => { e.stopPropagation(); try { window.open(VDO_VIEW_URL, '_blank', 'noopener'); } catch (err) {} });
-  vdoFrame?.addEventListener('load', () => { if (vdoOnlineOpen) { vdoSetStatus(''); try { setVdoSound(vdoSoundOn); setVdoMic(vdoMicOn); } catch (e) {} } });
+  vdoFrame?.addEventListener('load', () => { if (vdoOnlineOpen) { vdoSetStatus(''); try { setVdoSound(vdoSoundOn); } catch (e) {} } });
 
   // v33: Mic + Sunet VDO.Ninja ON/OFF prin API oficial postMessage (docs.vdo.ninja iframe-api)
   let vdoMicOn = true;
   let vdoSoundOn = true;
-  function vdoSend(msg) { try { if (vdoFrame && vdoFrame.contentWindow) vdoFrame.contentWindow.postMessage(msg, '*'); } catch (e) {} }
+  function vdoSend(msg) { try { if (vdoFrame && vdoFrame.contentWindow) { let _org = '*'; try { _org = new URL(vdoFrame.getAttribute('src') || VDO_VIEW_URL).origin; } catch (e) {} vdoFrame.contentWindow.postMessage(msg, _org); } } catch (e) {} }
   function vdoSyncMicSoundBtns() {
     const pm = document.getElementById('vdo-mic-btn'); if (pm) pm.textContent = vdoMicOn ? '🎤 ON' : '🎤 OFF';
     const ps = document.getElementById('vdo-sound-btn'); if (ps) ps.textContent = vdoSoundOn ? '🔊 ON' : '🔇 OFF';
     const bm = document.getElementById('btn-vdo-mic'); if (bm) { bm.textContent = vdoMicOn ? '🎤 Mic VDO.Ninja: ON' : '🎤 Mic VDO.Ninja: OFF'; bm.classList.toggle('btn-primary', vdoMicOn); }
     const bs = document.getElementById('btn-vdo-sound'); if (bs) { bs.textContent = vdoSoundOn ? '🔊 Sunet VDO.Ninja: ON' : '🔇 Sunet VDO.Ninja: OFF'; bs.classList.toggle('btn-primary', vdoSoundOn); }
   }
-  function setVdoMic(on) { vdoMicOn = !!on; vdoSend({ action: 'mic', value: vdoMicOn }); vdoSyncMicSoundBtns(); showToast(vdoMicOn ? '🎤 Mic VDO.Ninja: ON' : '🎤 Mic VDO.Ninja: OFF'); }
+  function setVdoMic(on) { vdoMicOn = !!on; vdoSend({ action: 'mic', value: vdoMicOn ? 'true' : 'false' }); vdoSend({ mic: vdoMicOn }); vdoSyncMicSoundBtns(); showToast(vdoMicOn ? '🎤 Mic VDO.Ninja: ON' : '🎤 Mic VDO.Ninja: OFF'); }
   function setVdoSound(on) { vdoSoundOn = !!on; vdoSend({ action: 'volume', value: vdoSoundOn ? 100 : 0 }); vdoSend({ mute: !vdoSoundOn }); vdoSyncMicSoundBtns(); showToast(vdoSoundOn ? '🔊 Sunet VDO.Ninja: ON' : '🔇 Sunet VDO.Ninja: OFF'); }
   document.getElementById('vdo-mic-btn')?.addEventListener('click', (e) => { e.stopPropagation(); setVdoMic(!vdoMicOn); });
   document.getElementById('vdo-sound-btn')?.addEventListener('click', (e) => { e.stopPropagation(); setVdoSound(!vdoSoundOn); });
@@ -1686,7 +1686,7 @@ function handleTikfinityEvent(raw) {
   if (['chat', 'member', 'join', 'viewer', 'follow', 'subscribe', 'gift', 'share', 'like', 'roomUser', ''].includes(ev)) {
     const wasOnRing = CHARACTERS.some(c => c.name === nick && c.occupied);
     onChatJoin(nick, avatar);
-    if (!wasOnRing && !['chat', 'like'].includes(ev)) botGreeting(nick);
+    if (!wasOnRing && !['chat', 'like'].includes(ev)) botGreeting(nick, botCityFromData(data));
   }
   if (ev === 'chat' && commentText) { botHandleChat(nick, commentText); if (window.chatPopupAdd) window.chatPopupAdd(nick, commentText); }
   if (ev === 'like') {
@@ -1901,12 +1901,29 @@ function botLocalReply(nick, comment) {
   return botPick(generic);
 }
 
-function botGreeting(nick) {
+function botCityFromData(data) {
+  try {
+    const cand = [data.city, data.town, data.location, data.region, data.userCity, data.userLocation,
+      data.user && (data.user.city || data.user.town || data.user.location || data.user.region),
+      data.userDetails && (data.userDetails.city || data.userDetails.town || data.userDetails.location || data.userDetails.region),
+      data.profile && (data.profile.city || data.profile.location)];
+    for (const c of cand) {
+      if (!c) continue;
+      if (typeof c === 'string' && c.trim().length >= 2 && c.trim().length <= 40) return c.trim();
+      if (typeof c === 'object') { const nm = c.name || c.city || c.town || ''; if (nm) return String(nm).trim(); }
+    }
+  } catch (e) {}
+  return '';
+}
+function botGreeting(nick, city) {
   if (!nick || botSeenGreet.has(nick.toLowerCase())) return;
   botSeenGreet.add(nick.toLowerCase());
-  const city = botPick(ROMANIAN_CITIES);
-  const greetings = [
-    `Salut, ${nick}! Bine ai venit pe LIVE, tocmai din ${city}! Ce se mai aude pe acolo?`,
+  const realCity = (city || '').trim();
+  const greetings = realCity ? [
+    `Salut, ${nick}! Bine ai venit pe LIVE in Miorita! Te-am vazut ca esti din ${realCity} — ce se mai aude pe acolo?`,
+    `Bine ai venit, ${nick}! Tocmai din ${realCity} direct in prima linie la DJ CIOKO! Scrie-ne din ce oras ne urmaresti!`
+  ] : [
+    `Salut, ${nick}! Bine ai venit pe LIVE la DJ CIOKO! Scrie-ne de unde ne urmaresti!`,
     `Bine ai venit, ${nick}! Ne bucuram sa te vedem pe LIVE. Scrie-ne de unde ne urmaresti!`,
     `${nick}, bine ai venit la DJ! Da volumul tare si scrie-ne in comentarii ce piesa vrei sa auzi!`,
     `Respect, ${nick}! Esti pe LIVE cu DJ Cioko. Comenteaza, intreaba, cere o piesa — suntem aici pentru tine!`
@@ -2085,7 +2102,7 @@ function showToast(msg) {
   setTimeout(() => toast.remove(), 2600);
 }
 
-const APP_VERSION = 'v33';
+const APP_VERSION = 'v34';
 try { const _av = document.getElementById('app-version'); if (_av) _av.textContent = APP_VERSION; } catch (e) {}
 
 // v31: bot mereu pornit implicit (Ultra Caterincos - Miorita + scanare profil activa)
@@ -2098,7 +2115,14 @@ try {
   const _bvis = document.getElementById('bot-visual'); if (_bvis) { _bvis.checked = true; _bvis.dispatchEvent(new Event('change')); try { localStorage.setItem('ballroomVisualOn', 'true'); } catch (e) {} }
   if (typeof syncBotVoiceBtn === 'function') syncBotVoiceBtn();
   const _sc = document.getElementById('scene-select');
-  if (_sc) { const _sv = localStorage.getItem('ballroomSceneSel'); if (_sv && [..._sc.options].some(o => o.value === _sv)) _sc.value = _sv; _sc.addEventListener('change', () => { try { localStorage.setItem('ballroomSceneSel', _sc.value); } catch (e) {} }); }
+  if (_sc) {
+    const _sv = localStorage.getItem('ballroomSceneSel');
+    const _toApply = (_sv && ['1','2','3'].includes(String(_sv))) ? +_sv : 1;
+    _sc.value = String(_toApply);
+    try { localStorage.setItem('ballroomSceneSel', String(_toApply)); } catch (e) {}
+    if (typeof applyPresetScene === 'function') { try { applyPresetScene(_toApply); } catch (e) {} }
+    _sc.addEventListener('change', () => { try { localStorage.setItem('ballroomSceneSel', _sc.value); } catch (e) {} });
+  }
 } catch (e) {}
 
 // Start

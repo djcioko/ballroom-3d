@@ -813,13 +813,32 @@ function bindEvents() {
     }
   }
   document.getElementById('vdo-open')?.addEventListener('click', (e) => { e.stopPropagation(); try { window.open(VDO_VIEW_URL, '_blank', 'noopener'); } catch (err) {} });
-  vdoFrame?.addEventListener('load', () => { if (vdoOnlineOpen) vdoSetStatus('🔴 VDO.Ninja încărcat — se așteaptă imaginea de la telefon (push vwYaCBSJ). Dacă e negru, pornește push-ul pe telefon.'); });
+  vdoFrame?.addEventListener('load', () => { if (vdoOnlineOpen) { vdoSetStatus(''); try { setVdoSound(vdoSoundOn); setVdoMic(vdoMicOn); } catch (e) {} } });
+
+  // v33: Mic + Sunet VDO.Ninja ON/OFF prin API oficial postMessage (docs.vdo.ninja iframe-api)
+  let vdoMicOn = true;
+  let vdoSoundOn = true;
+  function vdoSend(msg) { try { if (vdoFrame && vdoFrame.contentWindow) vdoFrame.contentWindow.postMessage(msg, '*'); } catch (e) {} }
+  function vdoSyncMicSoundBtns() {
+    const pm = document.getElementById('vdo-mic-btn'); if (pm) pm.textContent = vdoMicOn ? '🎤 ON' : '🎤 OFF';
+    const ps = document.getElementById('vdo-sound-btn'); if (ps) ps.textContent = vdoSoundOn ? '🔊 ON' : '🔇 OFF';
+    const bm = document.getElementById('btn-vdo-mic'); if (bm) { bm.textContent = vdoMicOn ? '🎤 Mic VDO.Ninja: ON' : '🎤 Mic VDO.Ninja: OFF'; bm.classList.toggle('btn-primary', vdoMicOn); }
+    const bs = document.getElementById('btn-vdo-sound'); if (bs) { bs.textContent = vdoSoundOn ? '🔊 Sunet VDO.Ninja: ON' : '🔇 Sunet VDO.Ninja: OFF'; bs.classList.toggle('btn-primary', vdoSoundOn); }
+  }
+  function setVdoMic(on) { vdoMicOn = !!on; vdoSend({ action: 'mic', value: vdoMicOn }); vdoSyncMicSoundBtns(); showToast(vdoMicOn ? '🎤 Mic VDO.Ninja: ON' : '🎤 Mic VDO.Ninja: OFF'); }
+  function setVdoSound(on) { vdoSoundOn = !!on; vdoSend({ action: 'volume', value: vdoSoundOn ? 100 : 0 }); vdoSend({ mute: !vdoSoundOn }); vdoSyncMicSoundBtns(); showToast(vdoSoundOn ? '🔊 Sunet VDO.Ninja: ON' : '🔇 Sunet VDO.Ninja: OFF'); }
+  document.getElementById('vdo-mic-btn')?.addEventListener('click', (e) => { e.stopPropagation(); setVdoMic(!vdoMicOn); });
+  document.getElementById('vdo-sound-btn')?.addEventListener('click', (e) => { e.stopPropagation(); setVdoSound(!vdoSoundOn); });
+  document.getElementById('btn-vdo-mic')?.addEventListener('click', () => setVdoMic(!vdoMicOn));
+  document.getElementById('btn-vdo-sound')?.addEventListener('click', () => setVdoSound(!vdoSoundOn));
+  vdoSyncMicSoundBtns();
+
 
   document.getElementById('vdo-close')?.addEventListener('click', () => setVdoOnline(false));
   const vdoHeader = document.getElementById('vdo-header');
   let vdoDrag = null;
   vdoHeader?.addEventListener('pointerdown', (e) => {
-    if (e.target.id === 'vdo-close') return;
+    if (e.target.id === 'vdo-close' || e.target.id === 'vdo-open' || e.target.id === 'vdo-mic-btn' || e.target.id === 'vdo-sound-btn') return;
     const r = vdoPopup.getBoundingClientRect(); const sr = sceneEl.getBoundingClientRect();
     vdoDrag = { dx: e.clientX - r.left, dy: e.clientY - r.top, sw: sr.width, sh: sr.height };
     vdoHeader.setPointerCapture(e.pointerId);
@@ -2066,7 +2085,7 @@ function showToast(msg) {
   setTimeout(() => toast.remove(), 2600);
 }
 
-const APP_VERSION = 'v32';
+const APP_VERSION = 'v33';
 try { const _av = document.getElementById('app-version'); if (_av) _av.textContent = APP_VERSION; } catch (e) {}
 
 // v31: bot mereu pornit implicit (Ultra Caterincos - Miorita + scanare profil activa)

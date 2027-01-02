@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ballroom Party – Masked Ball</title>
-<link rel="stylesheet" href="style.css?v=30" />
+<link rel="stylesheet" href="style.css?v=31" />
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -47,10 +47,21 @@
 <button id="online-sound" type="button" style="position:absolute;top:38px;right:8px;z-index:6;padding:5px 9px;border-radius:999px;border:1px solid #38bdf8;background:rgba(15,38,54,.92);color:#eaf6ff;font-size:11px;font-weight:700;cursor:pointer;">🔊 Sunet</button>
       <div id="online-resize" class="webcam-resize" title="Trage pentru scalare"></div>
     </div>
+    <div id="vdo-popup" class="webcam-popup vdo-popup" style="display:none;">
+      <div id="vdo-header" class="webcam-header">
+        <span>🎥 VDO.Ninja — LIVE (vwYaCBSJ)</span>
+        <button id="vdo-close" class="webcam-close" title="Închide VDO.Ninja">✕</button>
+      </div>
+      <iframe id="vdo-frame" title="VDO.Ninja" allow="camera; microphone; autoplay; clipboard-write; web-share" allowfullscreen></iframe>
+      <div id="vdo-status" style="position:absolute;left:8px;bottom:8px;right:8px;z-index:5;background:rgba(0,0,0,.72);color:#7dd3fc;font-size:11px;font-weight:700;padding:5px 8px;border-radius:6px;">Se încarcă VDO.Ninja...</div>
+      <div id="vdo-resize" class="webcam-resize" title="Trage pentru scalare"></div>
+    </div>
     <div id="chat-popup" class="chat-popup" style="display:none;">
       <div id="chat-header" class="chat-header">
         <span>💬 Comentarii LIVE</span>
         <span>
+          <button id="chat-font-minus" type="button" title="Text chat mai mic">A−</button>
+          <button id="chat-font-plus" type="button" title="Text chat mai mare">A+</button>
           <button id="chat-clear" type="button" title="Șterge mesajele">🧹</button>
           <button id="chat-close" type="button" title="Închide chatul">✕</button>
         </span>
@@ -61,18 +72,10 @@
     <button id="scene-fullscreen-btn" class="scene-btn" title="Fullscreen scenă (F)">⛶ Fullscreen</button>
     <button id="show-panel-btn" class="show-panel-btn" title="Arată panoul de control (H)">⚙ Panou</button>
   </div>
-      <div id="vdo-popup" class="webcam-popup vdo-popup" style="display:none;">
-      <div id="vdo-header" class="webcam-header">
-        <span>🎥 VDO.Ninja — LIVE (vwYaCBSJ)</span>
-        <button id="vdo-close" class="webcam-close" title="Închide VDO.Ninja">✕</button>
-      </div>
-      <iframe id="vdo-frame" title="VDO.Ninja" allow="camera; microphone; autoplay; clipboard-write; web-share" allowfullscreen></iframe>
-      <div id="vdo-status" style="position:absolute;left:8px;bottom:8px;right:8px;z-index:5;background:rgba(0,0,0,.72);color:#7dd3fc;font-size:11px;font-weight:700;padding:5px 8px;border-radius:6px;">Se încarcă VDO.Ninja...</div>
-      <div id="vdo-resize" class="webcam-resize" title="Trage pentru scalare"></div>
-    </div>
+      
     <div id="panel" class="panel">
     <div class="panel-header">
-      <h2>Ballroom Party <span id="app-version" style="font-size:0.62em; background:#7c3aed; color:#fff; border-radius:999px; padding:2px 9px; vertical-align:middle; letter-spacing:0.03em;">v30</span></h2>
+      <h2>Ballroom Party <span id="app-version" style="font-size:0.62em; background:#7c3aed; color:#fff; border-radius:999px; padding:2px 9px; vertical-align:middle; letter-spacing:0.03em;">v31</span></h2>
       <div class="panel-actions">
         <button id="btn-fullscreen" class="btn-icon" title="Fullscreen scenă (F)" aria-label="Fullscreen scenă">⛶</button>
         <button id="toggle-panel" class="btn-icon" title="Închide panoul (H)" aria-label="Închide panoul">✕</button>
@@ -83,7 +86,124 @@
         <button id="btn-panel-onoff" class="btn" style="flex:1;">⏻ Închide panoul</button>
         <button id="btn-fullscreen-2" class="btn btn-primary" style="flex:1;">⛶ Fullscreen scenă</button>
       </div>
-      <div class="section" style="margin-top:0; padding-top:6px; border-top:none;">
+      
+      <div class="section sec-bot" style="margin-top:0; padding-top:6px; border-top:none;">
+        <h3>🤖 BOT VORBITOR</h3>
+        <div class="field" style="margin-bottom:10px;">
+          <label>Caracter / Personalitate bot</label>
+          <select id="bot-personality">
+            <option>Kitty Elena</option>
+            <option>Prietenos &amp; Cald</option>
+            <option>DJ / MC Party</option>
+            <option>Amuzant &amp; Relaxat</option>
+            <option>Profesional &amp; Concis</option>
+            <option selected>Ultra Caterincos - Miorita</option>
+          </select>
+        </div>
+        <label class="checkbox"><input type="checkbox" id="bot-voice" checked /> Vocea botului ON</label>
+        <div class="btn-row" style="margin-top:6px;"><button id="btn-bot-voice-toggle" class="btn btn-primary" style="flex:1;">🎙️ Vocea botului: ON</button></div>
+        <label class="checkbox"><input type="checkbox" id="bot-read-chat" checked /> Citește și răspunde la comentarii</label>
+        <label class="checkbox"><input type="checkbox" id="bot-auto" checked /> Promo + întrebări automate</label>
+                <label class="checkbox"><input type="checkbox" id="bot-visual" checked /> 👁️ Bot vizual: caterincă din poza de profil (ON)</label>
+        <div class="field" style="margin-bottom:8px;">
+          <label>Cheie Groq Vision (salvată doar pe laptopul tău, NU publică)</label>
+          <input type="password" id="bot-visual-key" placeholder="gsk_..." autocomplete="off" style="background:#0d0d18;border:1px solid #2a2a45;border-radius:8px;padding:9px 11px;color:#e0e0ff;font-size:0.9rem;" />
+        </div>
+        <div class="field" style="margin-bottom:8px;">
+          <label>Model Groq Vision</label>
+          <input type="text" id="bot-visual-model" value="qwen/qwen3.6-27b" />
+        </div>
+        <p class="hint" style="margin-bottom:8px;">Când e ON, botul analizează poza nou-intratului și spune o caterincă prietenoasă despre un detaliu vizibil. Limită: o dată per persoană, max. una la 45 secunde.</p>
+        <div class="btn-row" style="margin-top:10px;">
+          <button id="btn-webcam" class="btn" style="flex:1;">📷 Camera Web: OFF</button>
+          <button id="btn-host-mute" class="btn" style="flex:1;">🎤 Vorbesc eu acum: OFF</button>
+        </div>
+                <div class="btn-row" style="margin-top:8px;">
+          <button id="btn-online-webcam" class="btn" style="flex:1;">📡 Camera Online (VDO.Ninja): OFF</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="btn-chat-popup" class="btn" style="flex:1;">💬 Chat Popup: OFF</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button id="btn-orient-landscape" class="btn" style="flex:1;">▭ Orizontal</button>
+          <button id="btn-orient-portrait" class="btn" style="flex:1;">▯ Vertical 9:16</button>
+        </div>
+        <p class="hint" style="margin-top:8px;">Apasă o dată „Test Audio” ca browserul să permită vocea. La 50 tap-uri: coroană 👑 + fanfară. La 100 tap-uri: DJ nou + aplauze 🎆.</p>
+      
+        <p class="hint" style="margin-top:8px;">🔊 Volumele botului și sunetelor:</p>
+        <div class="field" style="margin-top:12px;">
+          <label>Volum sunete evenimente (<span id="vol-sound-value">85</span>%)</label>
+          <input type="range" id="vol-sound" min="0" max="100" value="85" />
+        </div>
+        <div class="field" style="margin-bottom:8px;">
+          <label>Volum voce bot (<span id="vol-voice-value">100</span>%)</label>
+          <input type="range" id="vol-voice" min="0" max="100" value="100" />
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>Număr Rundă / Dans</label>
+          <input type="number" id="round-number" value="1" min="1" />
+        </div>
+        <div class="field">
+          <label>Prag puncte</label>
+          <input type="number" id="threshold" value="3000" />
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>Scalare scenă (<span id="scale-value">100</span>%)</label>
+        <input type="range" id="scale-slider" min="40" max="150" value="100" />
+      </div>
+      <div class="section sec-scene" style="margin-top:8px; padding-top:12px;">
+        <h3>SALON / FUNDAL</h3>
+        <div class="field">
+          <label>Alege salon prestabilit</label>
+          <select id="scene-select">
+            <option value="0">— Selectează salon —</option>
+            <option value="1">Grand Palace Night (DJ CIOKO)</option>
+            <option value="2">Grand Palace Bright</option>
+            <option value="3">Elegant Bright</option>
+            <option value="custom">Fundal personalizat (upload)</option>
+          </select>
+        </div>
+        <div class="btn-row" style="margin-top:8px;"><button id="btn-scene3d" class="btn" style="flex:1;">🧊 Scenă 3D: OFF</button></div>
+        <div class="field" style="margin-top:10px;">
+          <label>Upload Fundal (foto sau video mp4)</label>
+          <input type="file" id="bg-upload" accept="image/*,video/mp4,video/webm" />
+        </div>
+        <p class="hint" style="margin-top:6px;">Poți urca poza sau un video .mp4. Video-ul rulează în loop.</p>
+      </div>
+      <div class="section sec-png">
+        <h3>🎧 DJ PNG + SUNETE</h3>
+        <div class="field" style="margin-bottom:10px;">
+          <label>Upload DJ PNG (poza ta la pupitru, cu fundal transparent)</label>
+          <input type="file" id="dj-png-upload" accept="image/*" />
+          <p class="hint" style="margin-top:6px;">După upload: trage poza oriunde și scaleaz-o din colțul dreapta-jos. Roata mouse-ului peste un dansator îl scalează; dublu-click pe dansator resetează poziția.</p>
+        </div>
+        <div class="btn-row">
+          <button id="btn-dj-png" class="btn" style="flex:1;">🧑‍🎤 DJ PNG: OFF</button>
+          <button id="btn-golden" class="btn" style="flex:1;">✨ LA MULȚI ANI 2027: OFF</button>
+        </div>
+        <div class="btn-row">
+          <button id="btn-big-fireworks" class="btn btn-primary" style="flex:1;">🎆 Test Artificii + LA MULȚI ANI 2027</button>
+        </div>
+        
+        
+        <div id="top-fan-info" class="hint" style="margin-bottom:8px;">🏆 Top fan: —</div>
+        <div class="btn-row">
+          <button class="btn btn-test-sound" data-sound="coroana" style="flex:1;">▶ coroana.mp3</button>
+          <button class="btn btn-test-sound" data-sound="aplauze" style="flex:1;">▶ aplauze.mp3</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-test-sound" data-sound="tap500" style="flex:1;">▶ tap500.mp3</button>
+          <button class="btn btn-test-sound" data-sound="share" style="flex:1;">▶ share.mp3</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-test-sound" data-sound="promo" style="flex:1;">▶ promo.mp3</button>
+          <button id="btn-stop-audio" class="btn" style="flex:1;">⛔ Oprește sunetele</button>
+        </div>
+        <p class="hint" style="margin-top:8px;">Persoanele inactive 10 minute sunt scoase automat de pe ring. ✕ le scoate manual. Trage dansatorii ca să-i muți.</p>
+      </div><div id="section-desktop" class="section sec-desktop" style="margin-top:0; padding-top:6px; border-top:none;">
         <h3>👁️ CITIRE ECRAN / CHAT (OCR + Fish)</h3>
         <div class="btn-row" style="margin-top:6px;"><button id="btn-ocr-screen" class="btn" style="flex:1;">🖥️ Ecran/Desktop: OFF</button></div>
         <div id="ocr-video-wrap" style="display:none; margin-top:8px;">
@@ -122,119 +242,6 @@
         <div class="btn-row" style="margin-top:8px;"><button id="btn-ocr-stop" class="btn" style="flex:1; background:#7f1d1d;">■ OPREȘTE CITIREA + VOCEA</button></div>
         <div id="ocr-results"></div>
       </div>
-      <div class="section" style="margin-top:0; padding-top:6px; border-top:none;">
-        <h3>🤖 BOT VORBITOR</h3>
-        <div class="field" style="margin-bottom:10px;">
-          <label>Caracter / Personalitate bot</label>
-          <select id="bot-personality">
-            <option>Kitty Elena</option>
-            <option>Prietenos &amp; Cald</option>
-            <option>DJ / MC Party</option>
-            <option>Amuzant &amp; Relaxat</option>
-            <option>Profesional &amp; Concis</option>
-            <option>Ultra Caterincos - Miorita</option>
-          </select>
-        </div>
-        <label class="checkbox"><input type="checkbox" id="bot-voice" checked /> Vocea botului ON</label>
-        <div class="btn-row" style="margin-top:6px;"><button id="btn-bot-voice-toggle" class="btn btn-primary" style="flex:1;">🎙️ Vocea botului: ON</button></div>
-        <label class="checkbox"><input type="checkbox" id="bot-read-chat" checked /> Citește și răspunde la comentarii</label>
-        <label class="checkbox"><input type="checkbox" id="bot-auto" checked /> Promo + întrebări automate</label>
-                <label class="checkbox"><input type="checkbox" id="bot-visual" /> 👁️ Bot vizual: caterincă din poza de profil (OFF)</label>
-        <div class="field" style="margin-bottom:8px;">
-          <label>Cheie Groq Vision (salvată doar pe laptopul tău, NU publică)</label>
-          <input type="password" id="bot-visual-key" placeholder="gsk_..." autocomplete="off" style="background:#0d0d18;border:1px solid #2a2a45;border-radius:8px;padding:9px 11px;color:#e0e0ff;font-size:0.9rem;" />
-        </div>
-        <div class="field" style="margin-bottom:8px;">
-          <label>Model Groq Vision</label>
-          <input type="text" id="bot-visual-model" value="qwen/qwen3.6-27b" />
-        </div>
-        <p class="hint" style="margin-bottom:8px;">Când e ON, botul analizează poza nou-intratului și spune o caterincă prietenoasă despre un detaliu vizibil. Limită: o dată per persoană, max. una la 45 secunde.</p>
-        <div class="btn-row" style="margin-top:10px;">
-          <button id="btn-webcam" class="btn" style="flex:1;">📷 Camera Web: OFF</button>
-          <button id="btn-host-mute" class="btn" style="flex:1;">🎤 Vorbesc eu acum: OFF</button>
-        </div>
-                <div class="btn-row" style="margin-top:8px;">
-          <button id="btn-online-webcam" class="btn" style="flex:1;">📡 Camera Online (VDO.Ninja): OFF</button>
-        </div>
-        <div class="btn-row" style="margin-top:8px;">
-          <button id="btn-chat-popup" class="btn" style="flex:1;">💬 Chat Popup: OFF</button>
-        </div>
-        <div class="btn-row" style="margin-top:8px;">
-          <button id="btn-orient-landscape" class="btn" style="flex:1;">▭ Orizontal</button>
-          <button id="btn-orient-portrait" class="btn" style="flex:1;">▯ Vertical 9:16</button>
-        </div>
-        <p class="hint" style="margin-top:8px;">Apasă o dată „Test Audio” ca browserul să permită vocea. La 50 tap-uri: coroană 👑 + fanfară. La 100 tap-uri: DJ nou + aplauze 🎆.</p>
-      </div>
-      <div class="section">
-        <h3>🎧 DJ PNG + SUNETE</h3>
-        <div class="field" style="margin-bottom:10px;">
-          <label>Upload DJ PNG (poza ta la pupitru, cu fundal transparent)</label>
-          <input type="file" id="dj-png-upload" accept="image/*" />
-          <p class="hint" style="margin-top:6px;">După upload: trage poza oriunde și scaleaz-o din colțul dreapta-jos. Roata mouse-ului peste un dansator îl scalează; dublu-click pe dansator resetează poziția.</p>
-        </div>
-        <div class="btn-row">
-          <button id="btn-dj-png" class="btn" style="flex:1;">🧑‍🎤 DJ PNG: OFF</button>
-          <button id="btn-golden" class="btn" style="flex:1;">✨ LA MULȚI ANI 2027: OFF</button>
-        </div>
-        <div class="btn-row">
-          <button id="btn-big-fireworks" class="btn btn-primary" style="flex:1;">🎆 Test Artificii + LA MULȚI ANI 2027</button>
-        </div>
-        <div class="field" style="margin-top:12px;">
-          <label>Volum sunete evenimente (<span id="vol-sound-value">85</span>%)</label>
-          <input type="range" id="vol-sound" min="0" max="100" value="85" />
-        </div>
-        <div class="field" style="margin-bottom:8px;">
-          <label>Volum voce bot (<span id="vol-voice-value">100</span>%)</label>
-          <input type="range" id="vol-voice" min="0" max="100" value="100" />
-        </div>
-        <div id="top-fan-info" class="hint" style="margin-bottom:8px;">🏆 Top fan: —</div>
-        <div class="btn-row">
-          <button class="btn btn-test-sound" data-sound="coroana" style="flex:1;">▶ coroana.mp3</button>
-          <button class="btn btn-test-sound" data-sound="aplauze" style="flex:1;">▶ aplauze.mp3</button>
-        </div>
-        <div class="btn-row">
-          <button class="btn btn-test-sound" data-sound="tap500" style="flex:1;">▶ tap500.mp3</button>
-          <button class="btn btn-test-sound" data-sound="share" style="flex:1;">▶ share.mp3</button>
-        </div>
-        <div class="btn-row">
-          <button class="btn btn-test-sound" data-sound="promo" style="flex:1;">▶ promo.mp3</button>
-          <button id="btn-stop-audio" class="btn" style="flex:1;">⛔ Oprește sunetele</button>
-        </div>
-        <p class="hint" style="margin-top:8px;">Persoanele inactive 10 minute sunt scoase automat de pe ring. ✕ le scoate manual. Trage dansatorii ca să-i muți.</p>
-      </div>
-      <div class="row">
-        <div class="field">
-          <label>Număr Rundă / Dans</label>
-          <input type="number" id="round-number" value="1" min="1" />
-        </div>
-        <div class="field">
-          <label>Prag puncte</label>
-          <input type="number" id="threshold" value="3000" />
-        </div>
-      </div>
-      <div class="field" style="margin-bottom:12px;">
-        <label>Scalare scenă (<span id="scale-value">100</span>%)</label>
-        <input type="range" id="scale-slider" min="40" max="150" value="100" />
-      </div>
-      <div class="section" style="margin-top:8px; padding-top:12px;">
-        <h3>SALON / FUNDAL</h3>
-        <div class="field">
-          <label>Alege salon prestabilit</label>
-          <select id="scene-select">
-            <option value="0">— Selectează salon —</option>
-            <option value="1">Grand Palace Night (DJ CIOKO)</option>
-            <option value="2">Grand Palace Bright</option>
-            <option value="3">Elegant Bright</option>
-            <option value="custom">Fundal personalizat (upload)</option>
-          </select>
-        </div>
-        <div class="btn-row" style="margin-top:8px;"><button id="btn-scene3d" class="btn" style="flex:1;">🧊 Scenă 3D: OFF</button></div>
-        <div class="field" style="margin-top:10px;">
-          <label>Upload Fundal (foto sau video mp4)</label>
-          <input type="file" id="bg-upload" accept="image/*,video/mp4,video/webm" />
-        </div>
-        <p class="hint" style="margin-top:6px;">Poți urca poza sau un video .mp4. Video-ul rulează în loop.</p>
-      </div>
       <div class="btn-grid">
         <button id="btn-gong" class="btn btn-primary">🔔 Gong / Începe Dansul</button>
         <button id="btn-invite" class="btn">💃 Invita dansatorii</button>
@@ -243,7 +250,7 @@
         <button id="btn-reset-scale" class="btn">Reset scalare</button>
         <button id="btn-random-faces" class="btn">Randomize invitați</button>
       </div>
-      <div class="section">
+      <div class="section sec-ws">
         <h3>WEBSOCKET LIVE (Tikfinity)</h3>
         <div class="field">
           <label>Adresă WebSocket</label>
@@ -260,7 +267,7 @@
         </div>
         <div id="ws-status" class="status">Status: Deconectat</div>
       </div>
-      <div class="section">
+      <div class="section sec-sim">
         <h3>SIMULATOR (TEST FĂRĂ LIVE)</h3>
         <p class="hint">
           <b>Intrare Chat</b> = Nickname + dans cu personaj liber<br>
@@ -298,12 +305,12 @@
           <button id="btn-sim-multi" class="btn" style="flex:1;">Simulează 5 intrări random</button>
         </div>
       </div>
-      <div class="section">
+      <div class="section sec-up">
         <h3>UPLOAD SOUND / MELODIE</h3>
         <input type="file" id="sound-upload" accept="audio/*" />
         <audio id="custom-sound" controls style="width:100%;margin-top:8px;display:none;"></audio>
       </div>
-      <div class="section">
+      <div class="section sec-status">
         <h3>STATUS SCENĂ</h3>
         <div id="scene-info">Invitați pe scenă: 0 / 100</div>
         <div id="points-info">Puncte totale: 0</div>
@@ -312,6 +319,6 @@
       </div>
     </div>
   </div>
- <script src="app.js?v=30"></script>
+ <script src="app.js?v=31"></script>
 </body>
 </html>

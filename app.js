@@ -799,18 +799,22 @@ function bindEvents() {
     vdoOnlineOpen = !!on;
     if (vdoOnlineOpen) {
       vdoPopup.style.display = 'block';
-      if (vdoFrame && vdoFrame.src !== VDO_VIEW_URL) vdoFrame.src = VDO_VIEW_URL;
+      vdoPopup.style.left = '16px'; vdoPopup.style.right = 'auto'; vdoPopup.style.bottom = '90px'; vdoPopup.style.top = 'auto';
+      try { vdoFrame.setAttribute('src', VDO_VIEW_URL); } catch (e) { vdoFrame.src = VDO_VIEW_URL; }
       onlineBtn.textContent = '📡 Camera Online (VDO.Ninja): ON';
       onlineBtn.classList.add('btn-primary');
-      vdoSetStatus('🔴 LIVE VDO.Ninja — dacă nu se vede, rămâi LIVE pe vwYaCBSJ și reîncarcă pagina (Ctrl+Shift+R).');
+      vdoSetStatus('🔴 Se încarcă VDO.Ninja (vwYaCBSJ)... Dacă rămâne negru: ești LIVE pe push? Apasă ⧉ din colțul ferestrei ca să-l deschizi în filă nouă.');
     } else {
       vdoPopup.style.display = 'none';
-      if (vdoFrame) vdoFrame.removeAttribute('src');
+      try { vdoFrame.removeAttribute('src'); } catch (e) {}
       onlineBtn.textContent = '📡 Camera Online (VDO.Ninja): OFF';
       onlineBtn.classList.remove('btn-primary');
       vdoSetStatus('VDO.Ninja oprit.');
     }
   }
+  document.getElementById('vdo-open')?.addEventListener('click', (e) => { e.stopPropagation(); try { window.open(VDO_VIEW_URL, '_blank', 'noopener'); } catch (err) {} });
+  vdoFrame?.addEventListener('load', () => { if (vdoOnlineOpen) vdoSetStatus('🔴 VDO.Ninja încărcat — se așteaptă imaginea de la telefon (push vwYaCBSJ). Dacă e negru, pornește push-ul pe telefon.'); });
+
   document.getElementById('vdo-close')?.addEventListener('click', () => setVdoOnline(false));
   const vdoHeader = document.getElementById('vdo-header');
   let vdoDrag = null;
@@ -2062,7 +2066,7 @@ function showToast(msg) {
   setTimeout(() => toast.remove(), 2600);
 }
 
-const APP_VERSION = 'v31';
+const APP_VERSION = 'v32';
 try { const _av = document.getElementById('app-version'); if (_av) _av.textContent = APP_VERSION; } catch (e) {}
 
 // v31: bot mereu pornit implicit (Ultra Caterincos - Miorita + scanare profil activa)

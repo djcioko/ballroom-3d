@@ -784,8 +784,65 @@ function bindEvents() {
     if (onlineVideo.srcObject) onlineVideo.play().catch(() => {});
   });
  
-  onlineBtn.addEventListener('click', () => setOnline(!onlineOpen));
+  // Camera Online = VDO.Ninja live (vwYaCBSJ); PeerJS ramane in cod, nefolosit de buton
+  onlineBtn.addEventListener('click', () => setVdoOnline(!vdoOnlineOpen));
   document.getElementById('online-close').addEventListener('click', () => setOnline(false));
+
+  // VDO.Ninja LIVE — view fix comandat de utilizator
+  const vdoPopup = document.getElementById('vdo-popup');
+  const vdoFrame = document.getElementById('vdo-frame');
+  const vdoStatusEl = document.getElementById('vdo-status');
+  const VDO_VIEW_URL = 'https://vdo.ninja/?view=vwYaCBSJ';
+  let vdoOnlineOpen = false;
+  function vdoSetStatus(t) { if (vdoStatusEl) vdoStatusEl.textContent = t; }
+  function setVdoOnline(on) {
+    vdoOnlineOpen = !!on;
+    if (vdoOnlineOpen) {
+      vdoPopup.style.display = 'block';
+      if (vdoFrame && vdoFrame.src !== VDO_VIEW_URL) vdoFrame.src = VDO_VIEW_URL;
+      onlineBtn.textContent = '📡 Camera Online (VDO.Ninja): ON';
+      onlineBtn.classList.add('btn-primary');
+      vdoSetStatus('🔴 LIVE VDO.Ninja — dacă nu se vede, rămâi LIVE pe vwYaCBSJ și reîncarcă pagina (Ctrl+Shift+R).');
+    } else {
+      vdoPopup.style.display = 'none';
+      if (vdoFrame) vdoFrame.removeAttribute('src');
+      onlineBtn.textContent = '📡 Camera Online (VDO.Ninja): OFF';
+      onlineBtn.classList.remove('btn-primary');
+      vdoSetStatus('VDO.Ninja oprit.');
+    }
+  }
+  document.getElementById('vdo-close')?.addEventListener('click', () => setVdoOnline(false));
+  const vdoHeader = document.getElementById('vdo-header');
+  let vdoDrag = null;
+  vdoHeader?.addEventListener('pointerdown', (e) => {
+    if (e.target.id === 'vdo-close') return;
+    const r = vdoPopup.getBoundingClientRect(); const sr = sceneEl.getBoundingClientRect();
+    vdoDrag = { dx: e.clientX - r.left, dy: e.clientY - r.top, sw: sr.width, sh: sr.height };
+    vdoHeader.setPointerCapture(e.pointerId);
+  });
+  vdoHeader?.addEventListener('pointermove', (e) => {
+    if (!vdoDrag) return;
+    const sr = sceneEl.getBoundingClientRect();
+    vdoPopup.style.left = ((e.clientX - sr.left - vdoDrag.dx) / vdoDrag.sw * 100) + '%';
+    vdoPopup.style.top = ((e.clientY - sr.top - vdoDrag.dy) / vdoDrag.sh * 100) + '%';
+    vdoPopup.style.right = 'auto'; vdoPopup.style.bottom = 'auto';
+  });
+  vdoHeader?.addEventListener('pointerup', () => { vdoDrag = null; });
+  const vdoResize = document.getElementById('vdo-resize');
+  let vdoResizeDrag = null;
+  vdoResize?.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    const r = vdoPopup.getBoundingClientRect();
+    vdoResizeDrag = { x: e.clientX, y: e.clientY, w: r.width, h: r.height };
+    vdoResize.setPointerCapture(e.pointerId);
+  });
+  vdoResize?.addEventListener('pointermove', (e) => {
+    if (!vdoResizeDrag) return;
+    vdoPopup.style.width = Math.max(220, vdoResizeDrag.w + (e.clientX - vdoResizeDrag.x)) + 'px';
+    vdoPopup.style.height = Math.max(150, vdoResizeDrag.h + (e.clientY - vdoResizeDrag.y)) + 'px';
+  });
+  vdoResize?.addEventListener('pointerup', () => { vdoResizeDrag = null; });
+
   const onlineHeader = document.getElementById('online-header');
   let onlineDrag = null;
   onlineHeader.addEventListener('pointerdown', (e) => {
@@ -1991,5 +2048,7 @@ function showToast(msg) {
   setTimeout(() => toast.remove(), 2600);
 }
 
+const APP_VERSION = 'v30';
+try { const _av = document.getElementById('app-version'); if (_av) _av.textContent = APP_VERSION; } catch (e) {}
 // Start
 init();

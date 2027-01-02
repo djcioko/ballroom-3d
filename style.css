@@ -702,3 +702,5 @@ body.portrait-mode .scene {
 #ocr-roi-label { position:absolute; top:0; left:0; right:0; background:rgba(0,0,0,.65); color:#bae6fd; font-size:10px; font-weight:700; padding:3px 6px; pointer-events:none; }
 #ocr-roi-handle { position:absolute; right:0; bottom:0; width:18px; height:18px; background:#38bdf8; cursor:nwse-resize; touch-action:none; }
 #ocr-results { margin-top:8px; max-height:110px; overflow:auto; background:rgba(0,0,0,.35); border:1px solid rgba(125,211,252,.25); border-radius:8px; padding:7px 9px; font-size:11px; line-height:1.4; color:#dbeafe; white-space:pre-wrap; word-break:break-word; }
+.vdo-popup { border-color:#38bdf8; }
+#vdo-frame { width:100%; height:calc(100% - 32px); border:0; display:block; background:#000; }

@@ -717,3 +717,4 @@ body.portrait-mode .scene {
 .section.sec-status { border:2px solid #64748b; border-radius:12px; }
 .vdo-popup { left:16px; right:auto; bottom:90px; top:auto; z-index:77; }
 #vdo-popup { left:16px; right:auto; bottom:90px; top:auto; width:340px; height:240px; max-width:92%; z-index:90; }
+#vdo-status { display:none !important; }

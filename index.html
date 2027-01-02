@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ballroom Party – Masked Ball</title>
-<link rel="stylesheet" href="style.css?v=31" />
+<link rel="stylesheet" href="style.css?v=32" />
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -47,9 +47,10 @@
 <button id="online-sound" type="button" style="position:absolute;top:38px;right:8px;z-index:6;padding:5px 9px;border-radius:999px;border:1px solid #38bdf8;background:rgba(15,38,54,.92);color:#eaf6ff;font-size:11px;font-weight:700;cursor:pointer;">🔊 Sunet</button>
       <div id="online-resize" class="webcam-resize" title="Trage pentru scalare"></div>
     </div>
-    <div id="vdo-popup" class="webcam-popup vdo-popup" style="display:none;">
+    <div id="vdo-popup" class="webcam-popup vdo-popup" style="display:none; left:16px; right:auto; bottom:90px; top:auto; width:340px; height:240px; z-index:90;">
       <div id="vdo-header" class="webcam-header">
         <span>🎥 VDO.Ninja — LIVE (vwYaCBSJ)</span>
+        <button id="vdo-open" type="button" title="Deschide VDO.Ninja în filă nouă" style="background:transparent;border:none;color:#38bdf8;font-size:0.95rem;cursor:pointer;margin-right:4px;">⧉</button>
         <button id="vdo-close" class="webcam-close" title="Închide VDO.Ninja">✕</button>
       </div>
       <iframe id="vdo-frame" title="VDO.Ninja" allow="camera; microphone; autoplay; clipboard-write; web-share" allowfullscreen></iframe>
@@ -75,7 +76,7 @@
       
     <div id="panel" class="panel">
     <div class="panel-header">
-      <h2>Ballroom Party <span id="app-version" style="font-size:0.62em; background:#7c3aed; color:#fff; border-radius:999px; padding:2px 9px; vertical-align:middle; letter-spacing:0.03em;">v31</span></h2>
+      <h2>Ballroom Party <span id="app-version" style="font-size:0.62em; background:#7c3aed; color:#fff; border-radius:999px; padding:2px 9px; vertical-align:middle; letter-spacing:0.03em;">v32</span></h2>
       <div class="panel-actions">
         <button id="btn-fullscreen" class="btn-icon" title="Fullscreen scenă (F)" aria-label="Fullscreen scenă">⛶</button>
         <button id="toggle-panel" class="btn-icon" title="Închide panoul (H)" aria-label="Închide panoul">✕</button>
@@ -319,6 +320,6 @@
       </div>
     </div>
   </div>
- <script src="app.js?v=31"></script>
+ <script src="app.js?v=32"></script>
 </body>
 </html>

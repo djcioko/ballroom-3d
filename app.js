@@ -877,6 +877,11 @@ function bindEvents() {
   onlineResize.addEventListener('pointerup', () => onlineResizeDrag = null);
   const chatPopupEl = document.getElementById('chat-popup');
   const chatMessagesEl = document.getElementById('chat-messages');
+  let chatFontPx = Math.max(10, Math.min(22, parseInt(localStorage.getItem('ballroomChatFont') || '14', 10) || 14));
+  function applyChatFont() { if (chatMessagesEl) chatMessagesEl.style.fontSize = chatFontPx + 'px'; try { localStorage.setItem('ballroomChatFont', String(chatFontPx)); } catch (e) {} }
+  applyChatFont();
+  document.getElementById('chat-font-plus')?.addEventListener('click', () => { chatFontPx = Math.min(22, chatFontPx + 1); applyChatFont(); });
+  document.getElementById('chat-font-minus')?.addEventListener('click', () => { chatFontPx = Math.max(10, chatFontPx - 1); applyChatFont(); });
   const chatBtn = document.getElementById('btn-chat-popup');
   let chatOpen = false;
   function chatEscape(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
@@ -1025,6 +1030,7 @@ function bindEvents() {
   const ocrReadBtn = document.getElementById('btn-ocr-readscreen');
   const ocrZoneBtn = document.getElementById('btn-ocr-zone');
   const ocrZoneVoiceBtn = document.getElementById('btn-ocr-zone-voice');
+  function ocrDesktopSync() { try { document.getElementById('section-desktop')?.classList.toggle('ocr-active', !!(ocrStream || ocrScreenReadOn)); } catch (e) {} }
   const ocrVoiceSelect = document.getElementById('ocr-voice-select');
   const fishKeyEl = document.getElementById('fish-key');
   let ocrStream = null;
@@ -1268,7 +1274,7 @@ function bindEvents() {
     } catch (e) { ocrLog('Eroare citire zonă: ' + (e?.message || e)); }
     ocrBusy = false;
   }
-  function ocrRestartTimers() {
+  function ocrRestartTimers() { try { ocrDesktopSync(); } catch (e) {}
     if (ocrScreenTimer) { clearInterval(ocrScreenTimer); ocrScreenTimer = null; }
     if (ocrZoneTimer) { clearInterval(ocrZoneTimer); ocrZoneTimer = null; }
     if (ocrScreenReadOn) { ocrScreenTimer = setInterval(ocrTickScreen, +document.getElementById('ocr-screen-int')?.value || 30000); setTimeout(ocrTickScreen, 700); }
@@ -1293,6 +1299,7 @@ function bindEvents() {
       ocrWrap.style.display = 'block';
       if (ocrScreenBtn) ocrScreenBtn.textContent = '🖥️ Ecran/Desktop: ON';
       ocrScreenBtn.classList.add('btn-primary');
+      try { ocrDesktopSync(); } catch (e) {}
       ocrLog('Ecran selectat. Dacă ai ales tot ecranul, se văd și bookmarks — mai bine alege WINDOW/Fereastră. Pornește „Citire ecran întreg” și/sau „Zonă chat”.');
       ocrStream.getVideoTracks().forEach(t => t.addEventListener('ended', () => ocrToggleScreenShare()));
     } catch (e) { ocrLog('Nu s-a putut partaja ecranul: ' + (e?.message || e)); }
@@ -1730,7 +1737,10 @@ const AUTO_QUESTIONS = [
   'Scrieti-ne ce piesa vreti sa auziti mai departe!',
   'Dati un tap-tap daca va place vibe-ul de acum!',
   'Ce gen vreti: party tare sau chill? Scrieti in comentarii!',
-  'Aveti o dedicatie pentru cineva? Scrieti-o acum, o citim in LIVE!'
+  'Aveti o dedicatie pentru cineva? Scrieti-o acum, o citim in LIVE!',
+  'Urmariti profilul DJ CIOKO — apasati urmareste, ca la urmatorul LIVE sa fiti in prima linie!',
+  'Distribuiti LIVE-ul mai departe — trimiteti-l prietenilor, sa vina si ei la caterinca!',
+  'Hai cu inimioarele pe ecran! Tap-tap-tap, sa se vada ca suntem vii aici!'
 ];
 let botHostTalking = false;
 let botLastActivity = Date.now();
@@ -1843,7 +1853,9 @@ function botLocalReply(nick, comment) {
     if (t.includes('salut') || t.includes('buna') || t.includes('bună')) return `Salut, ${n}! Bine ai venit in Miorita LIVE! Asaza-te comod, ca aici tap-ul nu costa impozit.`;
     if (t.includes('ce faci') || t.includes('cum esti')) return `Eu? Ca romanul in trafic: inaintez incet, dar sigur. Tu cum rezisti, ${n}?`;
     if (t.includes('multum') || t.includes('mersi') || t.includes('thanks') || t.includes('bravo')) return `Cu placere, ${n}! Cand si un tap cade din cer, e luna plina pe LIVE.`;
-    if (t.includes('tap') || t.includes('inimioar') || t.includes('like')) return `Bravo, ${n}! Ai spart gheata cu o inima. Vezi ca se poate si fara sa te usture degetul!`;
+    if (t.includes('urmares') || t.includes('urmareste') || t.includes('abonat') || t.includes('follow')) return `Bravo, ${n}! Ai apasat urmareste profilul — de acum primesti caterinca pe viu, direct in prima linie!`;
+    if (t.includes('distribu') || t.includes('share') || t.includes('trimite mai departe')) return `Respect, ${n}! Ai distribuit LIVE-ul — ai adus lumea la Miorita, te-ai aratat om de echipa!`;
+    if (t.includes('tap') || t.includes('inimioar') || t.includes('inimioare') || t.includes('like')) return `Bravo, ${n}! Inimioare pe ecran, te rog! Ai spart gheata cu o inima. Vezi ca se poate si fara sa te usture degetul!`;
     if (t.includes('?')) return `Buna intrebare, ${n}! Raspunsul scurt: da, dar cu un tap alaturi ar merge de doua ori mai bine.`;
     return `${n}, te-am auzit! Mesaj receptionat in Miorita. Acum si un tap, sa completam dosarul!`;
   }
@@ -1854,7 +1866,9 @@ function botLocalReply(nick, comment) {
   if (t.includes('muzic') || t.includes('pies') || t.includes('melod') || t.includes('ascult')) return `${n}, poti asculta muzica pe music.soundrecordstudio.ro. Acolo gasesti toate albumele!`;
   if (t.includes('pret') || t.includes('cat costa') || t.includes('costa')) return `${n}, preturile le gasesti pe djcioko.ro si music.soundrecordstudio.ro.`;
   if (t.includes('unde') || t.includes('site') || t.includes('link') || t.includes('dj cioko') || t.includes('cioko')) return `${n}, ne gasesti pe djcioko.ro. Te asteptam acolo!`;
-  if (t.includes('tap') || t.includes('inimioar') || t.includes('like')) return `Multumim, ${n}, pentru inimioare! Esti cel mai tare!`;
+  if (t.includes('urmares') || t.includes('urmareste') || t.includes('abonat') || t.includes('follow')) return `Multumim, ${n}! Urmareste profilul ca sa nu ratezi urmatorul LIVE!`;
+  if (t.includes('distribu') || t.includes('share') || t.includes('trimite mai departe')) return `Multumim, ${n}! Distribuie LIVE-ul mai departe, sa ajunga caterinca si la prietenii tai!`;
+  if (t.includes('tap') || t.includes('inimioar') || t.includes('inimioare') || t.includes('like')) return `Multumim, ${n}, pentru inimioare! Hai cu inimioarele pe ecran! Esti cel mai tare!`;
   if (t.includes('?')) return `${n}, buna intrebare! Raspundem imediat, stai pe LIVE cu noi.`;
   const generic = [
     `${n}, te-am auzit! Multumim ca ne scrii pe LIVE.`,
@@ -2048,7 +2062,21 @@ function showToast(msg) {
   setTimeout(() => toast.remove(), 2600);
 }
 
-const APP_VERSION = 'v30';
+const APP_VERSION = 'v31';
 try { const _av = document.getElementById('app-version'); if (_av) _av.textContent = APP_VERSION; } catch (e) {}
+
+// v31: bot mereu pornit implicit (Ultra Caterincos - Miorita + scanare profil activa)
+try {
+  const _pers = document.getElementById('bot-personality');
+  if (_pers) { _pers.value = 'Ultra Caterincos - Miorita'; try { localStorage.setItem('ballroomBotPersonality', _pers.value); } catch (e) {} _pers.addEventListener('change', () => { try { localStorage.setItem('ballroomBotPersonality', _pers.value); } catch (e) {} }); }
+  const _bv = document.getElementById('bot-voice'); if (_bv) _bv.checked = true;
+  const _br = document.getElementById('bot-read-chat'); if (_br) _br.checked = true;
+  const _ba = document.getElementById('bot-auto'); if (_ba) _ba.checked = true;
+  const _bvis = document.getElementById('bot-visual'); if (_bvis) { _bvis.checked = true; _bvis.dispatchEvent(new Event('change')); try { localStorage.setItem('ballroomVisualOn', 'true'); } catch (e) {} }
+  if (typeof syncBotVoiceBtn === 'function') syncBotVoiceBtn();
+  const _sc = document.getElementById('scene-select');
+  if (_sc) { const _sv = localStorage.getItem('ballroomSceneSel'); if (_sv && [..._sc.options].some(o => o.value === _sv)) _sc.value = _sv; _sc.addEventListener('change', () => { try { localStorage.setItem('ballroomSceneSel', _sc.value); } catch (e) {} }); }
+} catch (e) {}
+
 // Start
 init();
